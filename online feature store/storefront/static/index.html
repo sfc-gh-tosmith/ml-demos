@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Northwind Supply Co. · Real-time personalization on Snowflake</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f1f5f9; --sf:#29b5e8; --sfd:#11567f; --good:#16a34a; --warn:#d97706; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif; color:var(--ink); background:var(--bg); }
+  code, .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+
+  /* ---------- top bar ---------- */
+  header { height:60px; display:flex; align-items:center; gap:14px; padding:0 20px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:30; }
+  .logo { font-weight:800; font-size:18px; letter-spacing:-.3px; white-space:nowrap; }
+  .logo span { color:var(--sf); }
+  .seg { display:flex; background:var(--bg); border-radius:10px; padding:3px; margin-left:8px; }
+  .seg button { border:0; background:transparent; padding:7px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:13px; color:var(--muted); }
+  .seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.1); }
+  .spacer { flex:1; }
+  .pill { font-size:12px; color:var(--muted); }
+  .pill b { color:var(--ink); font-family:ui-monospace,Menlo,monospace; font-weight:600; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 12px; cursor:pointer; font-size:13px; font-weight:600; }
+  .btn.dark { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .btn.sf { background:var(--sf); color:#fff; border-color:var(--sf); }
+  .btn:disabled { opacity:.45; cursor:default; }
+
+  /* ---------- layout ---------- */
+  .wrap { display:grid; grid-template-columns: minmax(0,1fr) 560px; height:calc(100vh - 60px); }
+  body.live .wrap { grid-template-columns: minmax(0,1fr) 400px; }
+  .store { overflow-y:auto; padding:18px 22px 40px; }
+  .hood { background:#0b1220; color:#cbd5e1; overflow-y:auto; border-left:1px solid #1e293b; }
+
+  /* ---------- store ---------- */
+  nav.cats { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  nav.cats button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:5px 11px; cursor:pointer; font-size:12.5px; }
+  nav.cats button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .hero { border-radius:16px; padding:26px 28px; color:#fff; display:flex; justify-content:space-between; align-items:center; min-height:150px; transition:background .6s; position:relative; }
+  .hero h1 { margin:6px 0; font-size:27px; letter-spacing:-.5px; }
+  .hero p { margin:0; opacity:.92; font-size:14px; }
+  .hero .art { font-size:76px; filter:drop-shadow(0 6px 12px rgba(0,0,0,.25)); }
+  .badge { display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; background:rgba(255,255,255,.22); padding:3px 8px; border-radius:999px; }
+  .why { margin-top:10px; font-size:12px; background:rgba(0,0,0,.18); display:inline-block; padding:4px 9px; border-radius:6px; }
+  h2 { font-size:15px; margin:22px 0 10px; display:flex; align-items:baseline; gap:8px; }
+  h2 small { color:var(--muted); font-weight:500; font-size:12px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; cursor:pointer; position:relative; transition:transform .15s, box-shadow .15s, outline-color .3s; outline:3px solid transparent; }
+  .card:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(15,23,42,.10); }
+  .card .img { height:96px; display:flex; align-items:center; justify-content:center; font-size:44px; position:relative; }
+  .card .img .tag { position:absolute; left:8px; top:8px; font-size:10px; font-weight:700; color:#fff; padding:2px 6px; border-radius:4px; letter-spacing:.3px; }
+  .card .meta { padding:9px 11px 11px; }
+  .card .n { font-weight:650; font-size:13.5px; line-height:1.2; }
+  .card .b { color:var(--muted); font-size:11.5px; margin-top:2px; }
+  .card .p { font-weight:750; margin-top:5px; font-size:14px; }
+  .card.promoted { outline-color: var(--sf); }
+  .card .boost { position:absolute; right:8px; top:8px; background:var(--sf); color:#fff; font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; }
+  .card.beacon::after { content:""; position:absolute; inset:-3px; border-radius:14px; border:3px solid var(--sf); animation:pulse 1.4s infinite; pointer-events:none; }
+  @keyframes pulse { 0% { opacity:1; transform:scale(1);} 100% { opacity:0; transform:scale(1.06);} }
+  .flash { animation:flash 1.2s ease; }
+  @keyframes flash { 0% { box-shadow:0 0 0 4px var(--sf);} 100% { box-shadow:0 0 0 0 transparent; } }
+
+  /* ---------- guide (under the hood) ---------- */
+  .hood .top { padding:16px 18px 12px; border-bottom:1px solid #1e293b; position:sticky; top:0; background:#0b1220; z-index:2; }
+  .hood .top h3 { margin:0; color:#fff; font-size:15px; }
+  .hood .top .sub { font-size:12px; color:#94a3b8; margin-top:3px; }
+  .task { margin:14px 18px 0; background:linear-gradient(120deg,#0e3a55,#11567f); border:1px solid #1f6f9e; border-radius:12px; padding:12px 14px; color:#e0f2fe; font-size:13px; }
+  .task b { color:#fff; }
+  .task .k { font-size:10.5px; letter-spacing:.6px; text-transform:uppercase; color:#7dd3fc; font-weight:700; }
+  .stages { padding:12px 18px 30px; }
+  .stage { border:1px solid #1e293b; border-radius:12px; margin-bottom:10px; background:#0f172a; overflow:hidden; transition:opacity .3s, border-color .3s; }
+  .stage.pending { opacity:.35; }
+  .stage.current { border-color:var(--sf); box-shadow:0 0 0 1px var(--sf) inset; }
+  .stage .sh { display:flex; align-items:center; gap:10px; padding:10px 12px; }
+  .stage .no { width:22px; height:22px; border-radius:50%; background:#1e293b; color:#7dd3fc; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex:none; }
+  .stage.done .no { background:var(--sf); color:#fff; }
+  .stage .t { color:#fff; font-weight:650; font-size:13.5px; }
+  .stage .s { font-size:11.5px; color:#94a3b8; }
+  .stage .ms { margin-left:auto; font-family:ui-monospace,Menlo,monospace; color:#a3e635; font-size:12px; white-space:nowrap; }
+  .stage .sb { padding:0 12px 12px 44px; font-size:12.5px; line-height:1.45; display:none; }
+  .stage.done .sb, .stage.current .sb { display:block; }
+  .stage .say { color:#e2e8f0; margin-bottom:8px; }
+  pre.json { margin:0; background:#020617; border:1px solid #1e293b; border-radius:8px; padding:9px 10px; font-size:11.5px; color:#bae6fd; white-space:pre-wrap; word-break:break-all; max-height:210px; overflow:auto; }
+  .flow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11.5px; margin:6px 0; }
+  .flow .node { background:#1e293b; border:1px solid #334155; border-radius:6px; padding:4px 7px; color:#e2e8f0; }
+  .flow .node.sf { background:#0c4a6e; border-color:#0369a1; }
+  .flow .arr { color:#475569; }
+  table.ft { width:100%; border-collapse:collapse; font-size:11.5px; font-family:ui-monospace,Menlo,monospace; }
+  table.ft th { text-align:left; color:#64748b; font-weight:600; padding:3px 4px; border-bottom:1px solid #1e293b; }
+  table.ft td { padding:3px 4px; border-bottom:1px solid #111a2e; color:#cbd5e1; }
+  table.ft td.up { color:#4ade80; font-weight:700; }
+  table.ft td.desc { font-family:-apple-system,Inter,sans-serif; color:#94a3b8; }
+  .probs .r { display:grid; grid-template-columns:110px 1fr 46px; gap:8px; align-items:center; font-size:12px; margin:3px 0; }
+  .probs .track { height:10px; background:#1e293b; border-radius:5px; position:relative; overflow:hidden; }
+  .probs .before { position:absolute; left:0; top:0; bottom:0; background:#475569; border-radius:5px; transition:width .6s; }
+  .probs .after { position:absolute; left:0; top:3px; bottom:3px; background:var(--sf); border-radius:4px; transition:width .6s; }
+  .probs .v { font-family:ui-monospace,Menlo,monospace; text-align:right; color:#e2e8f0; }
+  .legend { font-size:11px; color:#94a3b8; margin:4px 0 2px; }
+  .legend i { display:inline-block; width:10px; height:6px; border-radius:3px; margin:0 4px 1px 10px; vertical-align:middle; }
+  .chg { background:#052e16; border:1px solid #166534; color:#bbf7d0; border-radius:8px; padding:8px 10px; margin-top:6px; }
+  .note { color:#94a3b8; font-size:11.5px; margin-top:6px; }
+  .warn { color:#fbbf24; }
+  .navbar { display:flex; gap:8px; align-items:center; padding:0 18px 14px; }
+  .navbar .dots { display:flex; gap:5px; margin-right:auto; }
+  .navbar .dots i { width:7px; height:7px; border-radius:50%; background:#334155; }
+  .navbar .dots i.on { background:var(--sf); }
+  .wf { margin:4px 0 0; }
+  .wf .r { display:grid; grid-template-columns:120px 1fr 72px; gap:8px; align-items:center; font-size:11.5px; margin:3px 0; }
+  .wf .v { font-family:ui-monospace,Menlo,monospace; text-align:right; color:#a3e635; white-space:nowrap; }
+  .wf .bar { height:9px; background:var(--sf); border-radius:4px; }
+  .wf .v { font-family:ui-monospace,Menlo,monospace; text-align:right; color:#a3e635; }
+
+  /* ---------- live log ---------- */
+  .cycle { background:#111a2e; border:1px solid #1e293b; border-radius:10px; padding:10px 12px; margin:0 14px 10px; font-size:12px; }
+  .cycle .hd { display:flex; justify-content:space-between; color:#fff; font-weight:600; margin-bottom:6px; }
+  .cycle .ln { display:flex; gap:8px; padding:3px 0; border-top:1px dashed #1e293b; }
+  .cycle .ln .ms { margin-left:auto; color:#a3e635; font-family:ui-monospace,Menlo,monospace; }
+  .kv { font-family:ui-monospace,Menlo,monospace; color:#94a3b8; word-break:break-all; font-size:11.5px; }
+
+  /* ---------- modals ---------- */
+  .modal { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; z-index:50; }
+  .modal.open { display:flex; }
+  .sheet { background:#fff; border-radius:16px; width:560px; max-width:92vw; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+  .sheet .img { height:180px; display:flex; align-items:center; justify-content:center; font-size:88px; }
+  .sheet .body { padding:20px 22px 22px; }
+  .sheet h2 { margin:4px 0 6px; font-size:21px; }
+  .sheet .actions { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  .intro .body { padding:26px 28px; }
+  .intro ol { padding-left:18px; margin:10px 0; line-height:1.6; font-size:14px; color:#334155; }
+  .intro .stack { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 4px; }
+  .intro .stack span { font-size:11.5px; background:#e0f2fe; color:#075985; padding:4px 8px; border-radius:6px; font-weight:600; }
+</style>
+</head>
+<body class="guided">
+<header>
+  <div class="logo">Northwind <span>Supply Co.</span></div>
+  <div class="seg" role="tablist">
+    <button id="mGuided" class="on" onclick="setMode('guided')">Guided walkthrough</button>
+    <button id="mLive" onclick="setMode('live')">Live store</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="pill">session <b id="sidLabel"></b></div>
+  <button class="btn" id="cartBtn">Cart · <span id="cartCount">0</span></button>
+  <button class="btn" id="autoBtn" onclick="autoShop()">▶ Auto-shopper</button>
+  <button class="btn" onclick="resetAll()">Reset</button>
+</header>
+
+<div class="wrap">
+  <section class="store">
+    <nav class="cats" id="nav"></nav>
+    <div class="hero" id="hero"></div>
+    <h2>Picked for you <small id="pickedNote"></small></h2>
+    <div class="row" id="picked"></div>
+    <h2 id="gridTitle">Shop everything</h2>
+    <div class="row" id="grid"></div>
+  </section>
+  <aside class="hood" id="hood"></aside>
+</div>
+
+<div class="modal" id="pmodal"><div class="sheet" id="psheet"></div></div>
+<div class="modal" id="imodal"><div class="sheet intro" id="isheet"></div></div>
+
+<script>
+// ---------------------------------------------------------------------------
+// Catalog art: a distinct icon per product (PRODUCT_ID order within category)
+// ---------------------------------------------------------------------------
+const ART = {
+  ELEC:["🎧","🎵","🔊","📹","🔌","⌨️","🔋","⌚","💿","📽️","🖱️","📖","📷","📻","🚁"],
+  OUTD:["⛺","🛌","🥾","🔥","🔦","🎒","🌴","💧","🪑","🧭","🏮","🧊","🧥","🪵","🥘"],
+  HOME:["🍳","🔪","🫖","🎂","🍲","🍟","🛏️","🗡️","☕","🥖","🫙","🧶","💡","🛁","🧂"],
+  APPL:["👕","🧥","👖","🧢","👢","👚","🪢","🧦","👔","🦺","👟","👒","🩳","🥻","🧣"],
+  BEAU:["🍊","🧖","💋","🧴","💆","🌙","🪨","🫧","👁️","💦","💇","💅","🛀","🧼","🌸"],
+  TOYS:["🧱","🧩","🎲","🏎️","🧸","🔬","🃏","🚂","🎨","🔮","🪁","🏠","🧲","🪀","🤖"],
+  SPRT:["🧘","🏋️","➰","🌀","🪃","🔔","🏃","💪","🎾","🏀","🚴","🥽","🚰","👜","⚙️"],
+  BOOK:["🕵️","📕","🚀","🌿","👤","✒️","🗺️","🏛️","🦸","💡","🐣","🐉","📈","📸","🧠"],
+  PETS:["🐕","🐈","🦴","🦮","⛲","🪮","🍖","🧹","🧳","📷","🌧️","🐭","🥣","🦷","🐾"],
+  GRDN:["✂️","🪴","🚿","🌱","🧤","🪣","♻️","🌼","🥄","🐦","☀️","🏺","🧎","🌿","🛢️"],
+};
+const art = (p) => ART[p.CATEGORY]?.[parseInt(p.PRODUCT_ID.split("-")[1], 10) - 1] || state.catMap[p.CATEGORY].emoji;
+const W = { view: 1, add_to_cart: 3, purchase: 5 };
+const VERB = { view: "viewed", add_to_cart: "added to cart", purchase: "bought" };
+
+// The walkthrough storyline: a shopper browsing headphones who starts planning a camping trip.
+const TOUR = [
+  { find: "ELEC-001", type: "view", say: "Start like any shopper: open the <b>Wireless Earbuds</b>." },
+  { find: "ELEC-002", type: "add_to_cart", say: "Open the <b>Noise-Cancel Headphones</b> and choose <b>Add to cart</b>. A cart counts 3× a view." },
+  { find: "OUTD-001", type: "view", say: "Now the intent shifts. Open the <b>2-Person Tent</b>." },
+  { find: "OUTD-002", type: "view", say: "Keep going: open the <b>Down Sleeping Bag</b>." },
+  { find: "OUTD-004", type: "add_to_cart", say: "Open the <b>Camp Stove</b> and <b>Add to cart</b>. Watch the hero." },
+];
+
+const STAGES = [
+  ["You clicked", "the shopper's action"],
+  ["What we tracked", "the event the page records"],
+  ["Where we sent it", "Snowflake Online Feature Store · Ingest API"],
+  ["What we know about you", "session features: before vs. now"],
+  ["How the model uses it", "model service, called with only the session ID"],
+  ["What we changed", "the page re-ranks from the prediction"],
+];
+
+const state = { products: [], cats: [], catMap: {}, filter: null, sid: null, mode: "guided",
+  cart: [], events: 0, tourIdx: 0, prevFeat: {}, prevProbs: null, lastPred: null, lastTop: null,
+  cycle: null, stage: -1, busy: false, history: [], auto: null, queue: [], timer: null, logN: 0 };
+const $ = (id) => document.getElementById(id);
+const money = (v) => "$" + Number(v).toFixed(2);
+const catName = (c) => state.catMap[c].name;
+const fmt = (v) => (v === null || v === undefined) ? "–" : (Math.abs(v) >= 100 ? v.toFixed(0) : +Number(v).toFixed(2));
+
+// ---------------------------------------------------------------------------
+// Session + mode
+// ---------------------------------------------------------------------------
+async function newSession() {
+  state.sid = "S-web-" + Math.random().toString(16).slice(2, 10);
+  document.cookie = "SESSION_ID=" + state.sid + "; path=/";
+  Object.assign(state, { cart: [], events: 0, tourIdx: 0, prevFeat: {}, prevProbs: null, lastPred: null,
+                         lastTop: null, cycle: null, stage: -1, history: [], queue: [], logN: 0 });
+  $("sidLabel").textContent = state.sid; $("cartCount").textContent = 0;
+  renderStore(null);
+  // What the model thinks of an anonymous visitor (no events yet): the "before" for click #1.
+  const base = await post("/api/personalize", { session_id: state.sid });
+  if (!base.error) state.prevProbs = base.prediction.probs;
+  renderHood();
+}
+
+function setMode(m) {
+  state.mode = m;
+  document.body.className = m;
+  $("mGuided").classList.toggle("on", m === "guided");
+  $("mLive").classList.toggle("on", m === "live");
+  $("autoBtn").style.display = m === "live" ? "" : "none";
+  if (state.auto) autoShop();
+  state.filter = null; renderNav();
+  newSession().then(() => { if (m === "guided") showIntro(); });
+}
+function resetAll() { setMode(state.mode); }
+
+// ---------------------------------------------------------------------------
+// Store rendering
+// ---------------------------------------------------------------------------
+function card(p, promoted) {
+  const c = state.catMap[p.CATEGORY];
+  const el = document.createElement("div");
+  el.className = "card" + (promoted ? " promoted" : "");
+  el.dataset.pid = p.PRODUCT_ID;
+  el.innerHTML = `<div class="img" style="background:linear-gradient(150deg, ${c.color}18, ${c.color}40)">
+      <span class="tag" style="background:${c.color}">${c.name.toUpperCase()}</span>${art(p)}
+      ${promoted ? '<span class="boost">FOR YOU</span>' : ""}</div>
+    <div class="meta"><div class="n">${p.NAME}</div><div class="b">${p.BRAND}</div><div class="p">${money(p.PRICE)}</div></div>`;
+  el.onclick = () => openProduct(p);
+  return el;
+}
+
+function renderStore(pred) {
+  const probs = pred ? pred.probs : null;
+  const score = (p) => probs ? probs[p.CATEGORY] * 1000 + p.POPULARITY / 100 : p.POPULARITY;
+  const ranked = [...state.products].sort((a, b) => score(b) - score(a));
+  const top = pred ? pred.top3[0].category : null;
+  const topCats = pred ? pred.top3.filter(t => t.p >= 0.08).map(t => t.category) : [];
+
+  const hero = $("hero");
+  if (top) {
+    const c = state.catMap[top];
+    const lead = state.products.filter(p => p.CATEGORY === top).sort((a, b) => b.POPULARITY - a.POPULARITY)[0];
+    hero.style.background = `linear-gradient(120deg, ${c.color}, ${c.color}b0)`;
+    hero.innerHTML = `<div><span class="badge">Personalized · ${(pred.top3[0].p * 100).toFixed(0)}% match</span>
+      <h1>Everything for ${c.name}</h1><p>Picked for what you're browsing right now. Featuring the ${lead.NAME}.</p>
+      <div class="why">Why am I seeing this? The model rates <b>${c.name}</b> as your most likely next interest.</div></div>
+      <div class="art">${art(lead)}</div>`;
+  } else {
+    hero.style.background = "linear-gradient(120deg, #0f172a, #334155)";
+    hero.innerHTML = `<div><span class="badge">Welcome</span><h1>Gear up for whatever's next</h1>
+      <p>Browse anything. This store adapts to you with every click.</p>
+      <div class="why">No history for this session yet, so you see what's popular.</div></div><div class="art">🛍️</div>`;
+  }
+
+  const picked = $("picked"); picked.innerHTML = "";
+  const pickedList = top ? ranked.filter(p => topCats.includes(p.CATEGORY)).slice(0, 6) : ranked.slice(0, 6);
+  pickedList.forEach(p => picked.appendChild(card(p, !!top)));
+  $("pickedNote").textContent = top ? "ranked by your predicted interests: " + pred.top3.map(t => `${catName(t.category)} ${(t.p * 100).toFixed(0)}%`).join(" · ")
+                                    : "popular with everyone (no personal signal yet)";
+
+  const grid = $("grid"); grid.innerHTML = "";
+  const list = state.filter ? ranked.filter(p => p.CATEGORY === state.filter) : ranked;
+  $("gridTitle").innerHTML = state.filter ? catName(state.filter) : (top ? "Shop everything <small>re-ranked for this session</small>" : "Shop everything");
+  list.slice(0, 24).forEach(p => grid.appendChild(card(p, false)));
+  placeBeacon();
+}
+
+function renderNav() {
+  const nav = $("nav"); nav.innerHTML = "";
+  const mk = (label, code) => { const b = document.createElement("button"); b.textContent = label;
+    b.className = state.filter === code ? "on" : ""; b.onclick = () => { state.filter = code; renderNav(); renderStore(state.lastPred); }; nav.appendChild(b); };
+  mk("All", null); state.cats.forEach(c => mk(c.emoji + " " + c.name, c.code));
+}
+
+function placeBeacon() {
+  document.querySelectorAll(".card.beacon").forEach(e => e.classList.remove("beacon"));
+  if (state.mode !== "guided" || state.busy) return;
+  const step = TOUR[state.tourIdx]; if (!step) return;
+  const el = document.querySelector(`.card[data-pid="${step.find}"]`) ||
+             (() => { state.filter = step.find.split("-")[0]; renderNav(); renderStore(state.lastPred); return document.querySelector(`.card[data-pid="${step.find}"]`); })();
+  if (el) el.classList.add("beacon");
+}
+
+function openProduct(p) {
+  if (state.busy) return;
+  const c = state.catMap[p.CATEGORY];
+  const step = TOUR[state.tourIdx];
+  const want = state.mode === "guided" && step && step.find === p.PRODUCT_ID ? step.type : null;
+  $("psheet").innerHTML = `<div class="img" style="background:linear-gradient(150deg, ${c.color}18, ${c.color}50)">${art(p)}</div>
+    <div class="body"><div style="color:#64748b;font-size:13px">${p.BRAND} · ${c.name}</div><h2>${p.NAME}</h2>
+    <div style="font-size:20px;font-weight:750">${money(p.PRICE)}</div>
+    <div style="font-size:12.5px;color:#64748b;margin-top:8px">Opening this page already counts as a <b>view</b> event.</div>
+    <div class="actions">
+      <button class="btn dark" id="aCart" ${want === "add_to_cart" ? 'style="box-shadow:0 0 0 3px #29b5e8"' : ""}>Add to cart</button>
+      <button class="btn" id="aBuy">Buy now</button>
+      <button class="btn" id="aClose" ${want === "view" ? 'style="box-shadow:0 0 0 3px #29b5e8"' : ""}>${state.mode === "guided" ? "Close & see what happened" : "Close"}</button>
+    </div></div>`;
+  $("pmodal").classList.add("open");
+  const act = (type) => { $("pmodal").classList.remove("open"); action(type, p); };
+  $("aCart").onclick = () => { state.cart.push(p); $("cartCount").textContent = state.cart.length; act("add_to_cart"); };
+  $("aBuy").onclick = () => act("purchase");
+  $("aClose").onclick = () => act("view");
+}
+
+// ---------------------------------------------------------------------------
+// One click → the real pipeline (ingest → query → predict), captured for the walkthrough
+// ---------------------------------------------------------------------------
+function makeEvents(type, p) {
+  const now = Date.now();
+  const ev = (t, i) => ({ SESSION_ID: state.sid, EVENT_TS: new Date(now + i).toISOString(), EVENT_TYPE: t,
+                           PRODUCT_ID: p.PRODUCT_ID, CATEGORY: p.CATEGORY, PRICE: p.PRICE });
+  // adding to cart / buying happens from the product page, so the view is recorded too
+  return type === "view" ? [ev("view", 0)] : [ev("view", 0), ev(type, 1)];
+}
+
+async function action(type, p) {
+  if (state.mode === "live") { makeEvents(type, p).forEach(e => state.queue.push(e)); return scheduleFlush(); }
+  state.busy = true; placeBeacon();
+  const events = makeEvents(type, p);
+  const c = { type, p, events, t0: performance.now() };
+  state.cycle = c; state.stage = 0; renderHood();
+
+  state.events += events.length;
+  c.res = await post("/api/track", { events, expected_events: state.events });
+  c.total = performance.now() - c.t0;
+  c.ingest = c.res.ingest || { pending: true, transformed: [] };
+  if (c.ingest.pending && c.res.ticket) pollAck(c);
+  c.beforeFeat = state.prevFeat; c.beforeProbs = state.prevProbs; c.beforeTop = state.lastTop;
+  if (!c.res.error) { state.prevFeat = c.res.snapshot.all_features; state.prevProbs = c.res.prediction.probs; }
+  const step = TOUR[state.tourIdx];
+  if (step && step.find === p.PRODUCT_ID) state.tourIdx++;
+  state.history.push(c);
+  renderHood();
+}
+
+function advance() {
+  const c = state.cycle; if (!c) return;
+  if (state.stage < STAGES.length - 1) { state.stage++; }
+  if (state.stage === STAGES.length - 1 && !c.applied && c.res && !c.res.error) {
+    c.applied = true;
+    state.lastPred = c.res.prediction; renderStore(c.res.prediction);
+    if (c.res.prediction.top3[0].category !== c.beforeTop) { $("hero").classList.add("flash"); setTimeout(() => $("hero").classList.remove("flash"), 1200); }
+    state.lastTop = c.res.prediction.top3[0].category;
+  }
+  renderHood();
+  const el = document.querySelector(".stage.current"); if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function showAll() { while (state.stage < STAGES.length - 1) advance(); }
+function nextClick() { state.busy = false; state.cycle = null; state.stage = -1; renderHood(); placeBeacon();
+  if (state.tourIdx >= TOUR.length) { state.filter = null; renderNav(); renderStore(state.lastPred); showSummary(); } }
+
+// ---------------------------------------------------------------------------
+// Under-the-hood panel
+// ---------------------------------------------------------------------------
+function renderHood() {
+  const h = $("hood");
+  if (state.mode === "live") return renderLive();
+  const c = state.cycle;
+  const step = TOUR[state.tourIdx];
+  let html = `<div class="top"><h3>Under the hood</h3>
+    <div class="sub">Every click below is real: it goes to Snowflake and back. ${state.tourIdx < TOUR.length || c ? `Click ${Math.min(state.history.length + (c ? 0 : 1), TOUR.length)} of ${TOUR.length} in the tour.` : "Tour complete."}</div></div>`;
+  if (!c) {
+    html += step ? `<div class="task"><div class="k">Your next step · ${state.tourIdx + 1}/${TOUR.length}</div>${step.say}<br><span style="opacity:.8">It's highlighted in the store. You can also click anything you like.</span></div>`
+                 : `<div class="task"><div class="k">Tour complete</div>Keep clicking around, or switch to <b>Live store</b> to see it run at full speed.</div>`;
+    html += `<div class="stages">${STAGES.map((s, i) => stageShell(i, "pending", "")).join("")}</div>`;
+    return h.innerHTML = html;
+  }
+  const ready = !!c.res;
+  html += `<div class="stages">`;
+  STAGES.forEach((s, i) => {
+    const st = i < state.stage ? "done" : i === state.stage ? (ready || i < 2 ? "current" : "current") : "pending";
+    html += stageShell(i, st, i <= state.stage ? stageBody(i, c) : "", i <= state.stage ? stageMs(i, c) : "");
+  });
+  html += `</div><div class="navbar"><div class="dots">${STAGES.map((_, i) => `<i class="${i <= state.stage ? "on" : ""}"></i>`).join("")}</div>`;
+  if (state.stage < STAGES.length - 1) {
+    const blocked = state.stage >= 1 && !ready;
+    html += `<button class="btn" onclick="showAll()" ${blocked ? "disabled" : ""}>Show all</button>
+             <button class="btn sf" onclick="advance()" ${blocked ? "disabled" : ""}>${blocked ? "Waiting for Snowflake…" : "Next →"}</button>`;
+  } else {
+    html += `<button class="btn sf" onclick="nextClick()">${state.tourIdx >= TOUR.length ? "Finish tour →" : "Next click →"}</button>`;
+  }
+  html += `</div>`;
+  h.innerHTML = html;
+}
+
+function stageShell(i, st, body, ms) {
+  return `<div class="stage ${st}"><div class="sh"><div class="no">${st === "done" ? "✓" : i + 1}</div>
+    <div><div class="t">${STAGES[i][0]}</div><div class="s">${STAGES[i][1]}</div></div>${ms ? `<span class="ms">${ms}</span>` : ""}</div>
+    <div class="sb">${body}</div></div>`;
+}
+function stageMs(i, c) {
+  if (!c.res || c.res.error) return "";
+  if (i === 2) return c.res && c.res.visible_ms ? c.res.visible_ms + " ms" : "";
+  if (i === 3) return c.res.snapshot.query_ms + " ms";
+  if (i === 4) return c.res.prediction.model_ms + " ms";
+  if (i === 5) return Math.round(c.total) + " ms total";
+  return "";
+}
+
+const FEAT_DESC = (k) => {
+  const m = k.match(/^W_([A-Z]{4})_(5M|30M)$/);
+  if (m) return `${catName(m[1])} engagement, last ${m[2] === "5M" ? "5" : "30"} min`;
+  return { EVENTS_5M: "events, last 5 min", EVENTS_30M: "events, last 30 min", CARTS_30M: "add-to-carts, last 30 min", AVG_PRICE_30M: "avg. price viewed, last 30 min" }[k] || k;
+};
+
+function stageBody(i, c) {
+  const p = c.p, cat = state.catMap[p.CATEGORY];
+  if (i === 0) return `<div class="say">The shopper <b>${VERB[c.type]}</b> the <b>${p.NAME}</b> ${art(p)} (${cat.name}, ${money(p.PRICE)}).</div>
+    <div class="note">In engagement terms: view = 1 point, add-to-cart = 3, purchase = 5. ${c.type !== "view" ? "Opening the product page also counted as a view." : ""}</div>`;
+  if (i === 1) return `<div class="say">The page records ${c.events.length === 1 ? "one event" : c.events.length + " events"}: who (an anonymous session ID, no personal info), what, which product, and when.</div>
+    <pre class="json">${esc(JSON.stringify(c.events.length === 1 ? c.events[0] : c.events, null, 2))}</pre>`;
+  if (!c.res) return `<div class="note">Sending to Snowflake…</div>`;
+  if (c.res.error) return `<div class="warn">${esc(c.res.error)}</div>`;
+  const ing = c.ingest, snap = c.res.snapshot, pred = c.res.prediction;
+  if (i === 2) return `<div class="say">It's posted straight to Snowflake. No Kafka, no queue to manage, no nightly batch job.</div>
+    <div class="flow"><span class="node">Browser</span><span class="arr">→</span><span class="node sf">Ingest API</span><span class="arr">→</span><span class="node sf">transform</span><span class="arr">→</span><span class="node sf">online store</span><span class="arr">+</span><span class="node sf">offline table</span></div>
+    <div class="kv">POST https://${esc(ing.endpoint || "")} → ${ing.pending ? "sent; offline copy still finishing" : `HTTP ${ing.http_status} · online ${ing.online_written ? "written ✓" : "failed"}`}</div>
+    <div class="note"><b style="color:#e2e8f0">Readable online after ${c.res.visible_ms} ms.</b> ${ing.pending ? "The page didn't wait for the offline training copy to be confirmed." : `Full acknowledgement (online + offline copy) came at ${ing.ack_ms ?? ing.ingest_ms} ms; the page didn't need to wait for it.`}</div>
+    <div class="note" style="margin-top:8px">The stream feature view's transformation turns the event into numbers the model can use:</div>
+    <pre class="json">${esc(JSON.stringify((ing.transformed || [])[(ing.transformed || []).length - 1] || {}, null, 2))}</pre>
+    ${(ing.warnings || []).length ? `<div class="note warn">offline copy delayed: ${esc(ing.warnings[0])}</div>` : ""}`;
+  if (i === 3) {
+    const keys = Object.keys(snap.all_features).filter(k => (snap.all_features[k] || 0) !== (c.beforeFeat[k] || 0) || snap.all_features[k]);
+    const rows = keys.map(k => { const b = c.beforeFeat[k] || 0, a = snap.all_features[k] || 0;
+      return `<tr><td>${k}</td><td class="desc">${FEAT_DESC(k)}</td><td>${fmt(b)}</td><td class="${a !== b ? "up" : ""}">${fmt(a)}${a !== b && k !== "AVG_PRICE_30M" ? " ▲" : ""}</td></tr>`; }).join("");
+    const stale = (snap.all_features.EVENTS_30M || 0) < state.events;
+    return `<div class="say">Snowflake keeps a rolling profile for this session, recomputed on every event over 5- and 30-minute windows. Here's what we knew before this click, and what we know now:</div>
+      <table class="ft"><tr><th>feature</th><th>meaning</th><th>before</th><th>now</th></tr>${rows || '<tr><td colspan="4">no signal yet</td></tr>'}</table>
+      <div class="note">Read back through the Query API in ${snap.query_ms} ms (${snap.server ? snap.server.server_time_ms + " ms inside Snowflake" : ""}). The other ${Object.keys(snap.all_features).length - keys.length} features are still 0.
+      ${stale ? '<span class="warn"> The latest click isn\'t visible yet (a few ms behind).</span>' : ""}</div>`;
+  }
+  if (i === 4) {
+    const cats = [...new Set([...pred.top3.map(t => t.category), ...topOf(c.beforeProbs)])].slice(0, 5);
+    return `<div class="say">The app sends the model <b>only the session ID</b>. The model service fetches the features above from the online store by itself, then scores all 10 categories.</div>
+      <pre class="json">POST …/predict-proba\n${esc(JSON.stringify(pred.request))}</pre>
+      <div class="legend">predicted interest <i style="background:#475569"></i>before this click <i style="background:#29b5e8"></i>now</div>
+      <div class="probs">${cats.map(k => { const b = (c.beforeProbs || {})[k] || 0, a = pred.probs[k];
+        return `<div class="r"><span>${state.catMap[k].emoji} ${catName(k)}</span><div class="track"><div class="before" style="width:${b * 100}%"></div><div class="after" style="width:${a * 100}%"></div></div><span class="v">${(a * 100).toFixed(0)}%</span></div>`; }).join("")}</div>
+      <div class="note">The model (LightGBM, registered in the Snowflake Model Registry) was trained on the same feature definitions, so what it learned on matches what it sees live.</div>`;
+  }
+  if (i === 5) {
+    const top = pred.top3[0].category, before = c.beforeTop;
+    const driver = strongestDelta(c.beforeFeat, snap.all_features);
+    const head = !before ? `The hero switches from "popular" to <b>${catName(top)}</b>.`
+               : before !== top ? `The hero flips from <b>${catName(before)}</b> to <b>${catName(top)}</b>.`
+               : `The hero stays on <b>${catName(top)}</b>, now at ${(pred.top3[0].p * 100).toFixed(0)}% match.`;
+    return `<div class="chg">${head}<br>"Picked for you" now shows ${pred.top3.filter(t => t.p >= .08).map(t => catName(t.category)).join(" + ")}; the full grid is re-ranked by predicted interest.</div>
+      ${driver ? `<div class="note">Main driver: <b>${driver.k}</b> (${FEAT_DESC(driver.k)}) went ${fmt(driver.b)} → ${fmt(driver.a)}.</div>` : ""}
+      <div class="note" style="margin-top:10px">Where the ${Math.round(c.total)} ms went (click to updated page, measured from this browser):</div>
+      <div class="wf">${[["Event visible online", c.res.visible_ms], ["Model prediction", pred.model_ms], ["Network + render", Math.max(0, Math.round(c.total - c.res.server_total_ms))]].map(([n, v]) =>
+        `<div class="r"><span>${n}</span><div class="bar" style="width:${Math.max(3, v / Math.max(c.total, 1) * 100)}%"></div><span class="v">${v} ms</span></div>`).join("")}</div>
+      <div class="note">Ingest and the feature read overlap: we read as soon as the event is visible online (${c.res.polls} read${c.res.polls > 1 ? "s" : ""}), then score. The offline training copy finishes in the background.${c.total < 400 ? "" : " A slow first click is a cold connection; the next ones are faster."}</div>`;
+  }
+}
+async function pollAck(c) {  // pick up the full ingest ack (incl. offline copy) after the page has already updated
+  for (let i = 0; i < 20 && c.ingest.pending; i++) {
+    await new Promise(r => setTimeout(r, 250));
+    const a = await post("/api/ack", { ticket: c.res.ticket });
+    if (!a.pending && !a.error) { c.ingest = a; if (state.cycle === c) renderHood(); }
+  }
+}
+function topOf(probs) { return probs ? Object.entries(probs).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]) : []; }
+function strongestDelta(b, a) { let best = null;
+  Object.keys(a).filter(k => k.startsWith("W_")).forEach(k => { const d = (a[k] || 0) - (b[k] || 0); if (d > 0 && (!best || d > best.d)) best = { k, d, a: a[k], b: b[k] || 0 }; });
+  return best; }
+function esc(s) { return String(s).replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch])); }
+
+// ---------------------------------------------------------------------------
+// Intro and summary (guided)
+// ---------------------------------------------------------------------------
+function showIntro() {
+  $("isheet").innerHTML = `<div class="img" style="background:linear-gradient(120deg,#11567f,#29b5e8);height:120px;font-size:58px;color:#fff">🛍️ → ❄️ → 🎯</div>
+    <div class="body"><h2>A store that learns while you shop</h2>
+    <div style="color:#475569;font-size:14px">Northwind is a demo store wired to Snowflake. In 5 clicks you'll play a shopper whose interest shifts from headphones to a camping trip. After each click we pause and show you, step by step:</div>
+    <ol><li>what you clicked, and the event we recorded</li><li>how it reaches Snowflake in milliseconds</li>
+    <li>what we knew about the session before the click vs. now</li><li>how the model turns that into a prediction</li><li>what the page changes, and why</li></ol>
+    <div class="stack"><span>Stream feature view</span><span>Online Feature Store</span><span>Model Registry</span><span>Real-time model service</span></div>
+    <div class="actions"><button class="btn sf" onclick="$('imodal').classList.remove('open'); placeBeacon()">Start the walkthrough</button>
+    <button class="btn" onclick="$('imodal').classList.remove('open'); setMode('live')">Skip to the live store</button></div></div>`;
+  $("imodal").classList.add("open");
+}
+
+function showSummary() {
+  const hs = state.history.filter(c => c.res && !c.res.error);
+  const avg = (f) => Math.round(hs.reduce((s, c) => s + f(c), 0) / Math.max(hs.length, 1));
+  const path = hs.map(c => c.res.prediction.top3[0].category).filter((v, i, a) => i === 0 || v !== a[i - 1]).map(catName).join(" → ");
+  $("isheet").innerHTML = `<div class="img" style="background:linear-gradient(120deg,#14532d,#16a34a);height:110px;font-size:52px">✅</div>
+    <div class="body"><h2>What just happened</h2>
+    <div style="color:#475569;font-size:14px;line-height:1.55">
+      In <b>${hs.length} clicks</b> the store's idea of this shopper went <b>${path || "–"}</b>, with no login and no profile beyond an anonymous session.<br><br>
+      Average per click: event visible online <b>${avg(c => c.res.visible_ms)} ms</b> · prediction <b>${avg(c => c.res.prediction.model_ms)} ms</b> · click to new page <b>${avg(c => c.total)} ms</b>.<br><br>
+      One feature definition in Snowflake does four jobs: backfilling history, processing live events, building point-in-time training data, and serving the model in production.</div>
+    <div class="actions"><button class="btn sf" onclick="$('imodal').classList.remove('open'); setMode('live')">Try the live store</button>
+    <button class="btn" onclick="$('imodal').classList.remove('open'); resetAll()">Run the walkthrough again</button></div></div>`;
+  $("imodal").classList.add("open");
+}
+
+// ---------------------------------------------------------------------------
+// Live mode: batched events, debounced personalize, compact log
+// ---------------------------------------------------------------------------
+function renderLive() {
+  if (!$("log")) $("hood").innerHTML = `<div class="top"><h3>Live pipeline log</h3><div class="sub">Events batch every 0.8 s; each card is one round trip to Snowflake.</div></div><div id="log" style="padding-top:12px"></div>`;
+}
+function scheduleFlush() { clearTimeout(state.timer); if (state.queue.length >= 10) flush(); else state.timer = setTimeout(flush, 800); }
+async function flush() {
+  clearTimeout(state.timer); if (!state.queue.length) return;
+  const batch = state.queue.splice(0, 10); const n = ++state.logN; const t0 = performance.now();
+  state.events += batch.length;
+  const res = await post("/api/track", { events: batch, expected_events: state.events });
+  const ing = res.ingest || {};
+  const box = document.createElement("div"); box.className = "cycle";
+  if (res.error) { box.innerHTML = `<div class="warn">${esc(res.error)}</div>`; return $("log").prepend(box); }
+  const top = res.prediction.top3[0].category, changed = top !== state.lastTop;
+  box.innerHTML = `<div class="hd"><span>#${n} · ${batch.map(e => `${e.EVENT_TYPE.replace("_to_cart", "→cart")}:${e.CATEGORY}`).join(", ")}</span><span style="color:#a3e635">${Math.round(performance.now() - t0)} ms</span></div>
+    <div class="ln"><span>ingest → visible online${ing.pending ? " (offline copy finishing)" : ` · HTTP ${ing.http_status}`}</span><span class="ms">${res.visible_ms} ms</span></div>
+    <div class="ln"><span class="kv">${Object.entries(res.snapshot.features).filter(([k]) => k.startsWith("W_")).map(([k, v]) => `${k}=${fmt(v)}`).join(" ")}</span><span class="ms">${res.polls} read${res.polls > 1 ? "s" : ""}</span></div>
+    <div class="ln"><span>${res.prediction.top3.map(t => `${catName(t.category)} ${(t.p * 100).toFixed(0)}%`).join(" · ")}</span><span class="ms">${res.prediction.model_ms} ms</span></div>
+    <div class="ln"><span>${changed ? `hero → <b style="color:#fff">${catName(top)}</b>` : "hero unchanged"} · grid re-ranked</span></div>`;
+  $("log").prepend(box);
+  if (state.events >= 3) { state.lastPred = res.prediction; renderStore(res.prediction);
+    if (changed) { $("hero").classList.add("flash"); setTimeout(() => $("hero").classList.remove("flash"), 1200); } state.lastTop = top; }
+}
+function autoShop() {
+  if (state.auto) { clearInterval(state.auto); state.auto = null; $("autoBtn").textContent = "▶ Auto-shopper"; return; }
+  const script = [["view","ELEC"],["view","ELEC"],["view","ELEC"],["add_to_cart","ELEC"],["view","ELEC"],["view","OUTD"],["view","OUTD"],
+                  ["view","OUTD"],["add_to_cart","OUTD"],["view","OUTD"],["view","OUTD"],["add_to_cart","OUTD"],["purchase","OUTD"]];
+  let i = 0; $("autoBtn").textContent = "■ Stop";
+  newSession().then(() => { state.auto = setInterval(() => {
+    if (i >= script.length) { clearInterval(state.auto); state.auto = null; $("autoBtn").textContent = "▶ Auto-shopper"; return flush(); }
+    const [type, cat] = script[i++]; const opts = state.products.filter(p => p.CATEGORY === cat);
+    const p = opts[Math.floor(Math.random() * opts.length)];
+    if (type === "add_to_cart") { state.cart.push(p); $("cartCount").textContent = state.cart.length; }
+    makeEvents(type, p).slice(-1).forEach(e => state.queue.push(e)); if (i % 2 === 0) flush();
+  }, 1100); });
+}
+
+async function post(url, body) {
+  try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return await r.json(); }
+  catch (e) { return { error: String(e) }; }
+}
+$("pmodal").onclick = (e) => { if (e.target.id === "pmodal") $("pmodal").classList.remove("open"); };
+$("cartBtn").onclick = () => alert(state.cart.length ? state.cart.map(p => `${p.NAME}  ${money(p.PRICE)}`).join("\n") : "Your cart is empty");
+
+(async () => {
+  const d = await (await fetch("/api/catalog")).json();
+  state.products = d.products; state.cats = d.categories; d.categories.forEach(c => state.catMap[c.code] = c);
+  renderNav(); setMode("guided");
+})();
+</script>
+</body>
+</html>

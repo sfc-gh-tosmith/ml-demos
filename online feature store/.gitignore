@@ -1,0 +1,6 @@
+.env
+.venv/
+__pycache__/
+storefront/node_modules/
+storefront/.next/
+*.pkl

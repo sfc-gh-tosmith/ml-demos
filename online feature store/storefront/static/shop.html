@@ -1,0 +1,1717 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NORTHWIND — Outdoor, Home & Everyday Goods</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,700..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #111111;
+    --ink-2: #555555;
+    --muted: #757575;
+    --line: #e5e5e5;
+    --surface: #f5f5f5;
+    --surface-2: #ebebeb;
+    --white: #ffffff;
+    --accent: #111111;
+    --sale: #c8102e;
+    --ok: #0a7a42;
+    --sf: #29b5e8;
+    --batch: #a78bfa;
+    --stream: #34d399;
+    --rt: #fbbf24;
+    --display: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--white); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  button, select, input { font-family: inherit; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ---------- Utility bar (Nike/Ulta style) ---------- */
+  .util-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    height: 36px;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-2);
+    gap: 16px;
+  }
+  .util-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .util-ship { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .util-ship b { color: var(--ink); font-weight: 600; }
+  .util-ship.ok { color: var(--ok); }
+  .util-right { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+  .util-right .sep { color: #ccc; }
+  .util-select {
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 4px;
+    max-width: 210px;
+  }
+  .util-select:focus { outline: none; text-decoration: underline; }
+  .util-btn {
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .util-btn:hover { background: var(--surface-2); }
+  .util-btn.active { background: #111; color: #fff; }
+  .util-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sf); display: inline-block; }
+
+  /* ---------- Main Header (Nike clean centered nav) ---------- */
+  header.main-nav {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--white);
+    border-bottom: 1px solid var(--line);
+    height: 64px;
+    padding: 0 32px;
+    display: grid;
+    grid-template-columns: 200px 1fr auto;
+    align-items: center;
+    gap: 20px;
+  }
+  .wordmark {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+  }
+  nav.dept-nav {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    gap: 6px;
+    height: 64px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  nav.dept-nav::-webkit-scrollbar { display: none; }
+  nav.dept-nav button {
+    border: 0;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    padding: 0 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    transition: border-color .15s, color .15s;
+  }
+  nav.dept-nav button:hover { border-bottom-color: #999; }
+  nav.dept-nav button.active { border-bottom-color: var(--ink); font-weight: 600; }
+
+  .nav-actions { display: flex; align-items: center; gap: 10px; }
+  .search-box {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border-radius: 999px;
+    padding: 0 14px;
+    height: 38px;
+    width: 190px;
+    transition: width .2s, background .15s;
+  }
+  .search-box:focus-within { background: var(--surface-2); width: 230px; }
+  .search-box svg { width: 16px; height: 16px; stroke: var(--ink); flex: none; }
+  .search-box input {
+    border: 0;
+    background: transparent;
+    width: 100%;
+    padding: 0 8px;
+    font-size: 13.5px;
+    color: var(--ink);
+    outline: none;
+  }
+  .icon-btn {
+    border: 0;
+    background: transparent;
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    position: relative;
+  }
+  .icon-btn:hover { background: var(--surface); }
+  .icon-btn svg { width: 20px; height: 20px; stroke: var(--ink); fill: none; stroke-width: 1.7; }
+  .bag-count {
+    min-width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--white);
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+  }
+  .bag-count.zero { background: var(--surface-2); color: var(--ink-2); }
+
+  /* ---------- Main Shell + Collapsible Inspector ---------- */
+  .shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 0px;
+    min-height: calc(100vh - 100px);
+    transition: grid-template-columns .22s ease;
+  }
+  body.inspector-open .shell { grid-template-columns: minmax(0, 1fr) 460px; }
+  main.storefront { min-width: 0; padding-bottom: 84px; }
+
+  /* ---------- Editorial Hero (Nike full-bleed pattern) ---------- */
+  .hero-wrap {
+    position: relative;
+    width: 100%;
+    height: 460px;
+    background: #141414;
+    overflow: hidden;
+  }
+  .hero-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    filter: brightness(0.74);
+    transition: opacity .35s ease;
+  }
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.28) 55%, rgba(0,0,0,0.08) 100%);
+  }
+  .hero-content {
+    position: absolute;
+    left: 48px;
+    bottom: 44px;
+    max-width: 560px;
+    color: var(--white);
+  }
+  .hero-eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.88;
+    margin-bottom: 10px;
+  }
+  .hero-title {
+    font-family: var(--display);
+    font-stretch: 82%;
+    font-weight: 800;
+    font-size: 54px;
+    line-height: 0.96;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    margin: 0 0 14px;
+  }
+  .hero-sub {
+    font-size: 15.5px;
+    line-height: 1.5;
+    margin: 0 0 22px;
+    color: rgba(255,255,255,0.92);
+  }
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 999px;
+    padding: 11px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: background .15s, color .15s, border-color .15s, opacity .15s;
+  }
+  .pill-btn.white { background: var(--white); color: var(--ink); }
+  .pill-btn.white:hover { background: #e8e8e8; }
+  .pill-btn.black { background: var(--ink); color: var(--white); }
+  .pill-btn.black:hover { background: #333; }
+  .pill-btn.outline { background: var(--white); color: var(--ink); border-color: #cccccc; }
+  .pill-btn.outline:hover { border-color: var(--ink); }
+  .pill-btn.ghost-white { background: rgba(255,255,255,0.12); color: var(--white); border-color: rgba(255,255,255,0.5); }
+  .pill-btn.ghost-white:hover { background: rgba(255,255,255,0.22); }
+  .hero-ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ---------- Content Sections & Ulta/Nike Carousels ---------- */
+  .container { max-width: 1320px; margin: 0 auto; padding: 0 32px; }
+  .section { margin-top: 44px; }
+  .section-hd {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .section-hd h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .section-hd .sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .section-hd .hd-actions { display: flex; align-items: center; gap: 8px; }
+  .arrow-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--white);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .arrow-btn:hover { background: var(--surface); border-color: #bdbdbd; }
+
+  .carousel {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 48px) / 4);
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-bottom: 6px;
+  }
+  .carousel::-webkit-scrollbar { display: none; }
+  @media (max-width: 1120px) { .carousel { grid-auto-columns: calc((100% - 32px) / 3); } }
+  @media (max-width: 780px) { .carousel { grid-auto-columns: calc((100% - 16px) / 2); } }
+
+  /* ---------- Dual Editorial Tiles (Nike alternating rhythm) ---------- */
+  .dual-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .ed-tile {
+    position: relative;
+    height: 320px;
+    overflow: hidden;
+    background: #1a1a1a;
+    cursor: pointer;
+  }
+  .ed-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; filter: brightness(0.78); }
+  .ed-tile:hover img { transform: scale(1.03); }
+  .ed-tile .ed-cap { position: absolute; left: 28px; bottom: 26px; color: var(--white); }
+  .ed-tile .ed-cap small { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; display: block; margin-bottom: 4px; }
+  .ed-tile .ed-cap h3 { margin: 0 0 12px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+
+  /* ---------- Product Card (Nike flat #F5F5F5 tile + Ulta stars & brand) ---------- */
+  .p-card {
+    scroll-snap-align: start;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .p-card .thumb {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 4.2;
+    background: var(--surface);
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .p-card .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform .35s ease;
+  }
+  .p-card:hover .thumb img { transform: scale(1.03); }
+  .p-card .quick-add {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    background: rgba(255,255,255,0.95);
+    color: var(--ink);
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity .15s, transform .15s, background .15s;
+  }
+  .p-card:hover .quick-add { opacity: 1; transform: translateY(0); }
+  .p-card .quick-add:hover { background: var(--ink); color: var(--white); }
+  .p-card .tag-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: var(--white);
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+  .p-card .p-brand { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .p-card .p-name { font-size: 14.5px; font-weight: 600; color: var(--ink); margin: 3px 0 2px; line-height: 1.3; }
+  .p-card .p-cat { font-size: 13px; color: var(--muted); }
+  .p-card .p-rating { font-size: 12px; color: var(--ink-2); margin-top: 5px; display: flex; align-items: center; gap: 4px; }
+  .p-card .p-rating .stars { color: var(--ink); letter-spacing: -1px; font-size: 12.5px; }
+  .p-card .p-price { font-size: 14.5px; font-weight: 600; color: var(--ink); margin-top: 6px; }
+
+  /* ---------- PLP (Category / Department Page — Stable Grid!) ---------- */
+  .plp-head {
+    padding: 28px 0 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .breadcrumb { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .breadcrumb button { border: 0; background: none; padding: 0; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+  .breadcrumb button:hover { color: var(--ink); text-decoration: underline; }
+  .plp-head h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+  .plp-head .count { font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 8px; }
+  .plp-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .sort-select {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--white);
+    cursor: pointer;
+  }
+  .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 22px; }
+  .filter-pills button {
+    border: 1px solid var(--line);
+    background: var(--white);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .filter-pills button.active { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  .plp-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px 16px;
+  }
+  @media (max-width: 1120px) { .plp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 780px) { .plp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* ---------- PDP (Real Product Detail Page — Nike/Ulta layout) ---------- */
+  .pdp-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 48px;
+    padding: 28px 0 24px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .pdp-layout { grid-template-columns: 1fr; gap: 28px; } }
+  .pdp-gallery {
+    background: var(--surface);
+    aspect-ratio: 4 / 4.2;
+    overflow: hidden;
+    position: relative;
+  }
+  .pdp-gallery img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pdp-info .pdp-brand { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .pdp-info h1 { margin: 6px 0 8px; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+  .pdp-info .pdp-rating { font-size: 13.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; margin-bottom: 16px; }
+  .pdp-info .pdp-price { font-size: 22px; font-weight: 600; margin-bottom: 18px; }
+  .pdp-info .pdp-desc { font-size: 14.5px; line-height: 1.6; color: var(--ink-2); margin: 0 0 24px; }
+  .pdp-actions { display: flex; flex-direction: column; gap: 10px; max-width: 380px; }
+  .pdp-actions .pill-btn { width: 100%; padding: 14px 24px; font-size: 15px; }
+  .pdp-perks {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .pdp-perks div { display: flex; gap: 10px; align-items: baseline; }
+  .pdp-perks b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Slide-out Bag Drawer (Ulta/Nike style) ---------- */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.42);
+    z-index: 60;
+    display: none;
+  }
+  .drawer-backdrop.open { display: block; }
+  .bag-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 430px;
+    max-width: 94vw;
+    background: var(--white);
+    z-index: 70;
+    transform: translateX(100%);
+    transition: transform .24s ease;
+    display: flex;
+    flex-direction: column;
+    box-shadow: -12px 0 40px rgba(0,0,0,0.16);
+  }
+  .bag-drawer.open { transform: translateX(0); }
+  .bag-hd {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .bag-hd h3 { margin: 0; font-size: 18px; font-weight: 600; }
+  .bag-close { border: 0; background: var(--surface); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 18px; }
+  .bag-ship {
+    padding: 12px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .bag-ship b { color: var(--ink); }
+  .bag-ship.ok { background: #edf8f2; color: var(--ok); }
+  .bag-ship .progress { height: 5px; background: #dcdcdc; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .bag-ship .progress i { display: block; height: 100%; background: var(--ink); transition: width .35s; }
+  .bag-ship.ok .progress i { background: var(--ok); }
+  .bag-body { flex: 1; overflow-y: auto; padding: 18px 24px; }
+  .bag-item {
+    display: grid;
+    grid-template-columns: 72px 1fr auto;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+  }
+  .bag-item img { width: 72px; height: 76px; object-fit: cover; background: var(--surface); }
+  .bag-item .bi-name { font-size: 14px; font-weight: 600; }
+  .bag-item .bi-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .bag-item .bi-rm { border: 0; background: none; color: var(--muted); font-size: 12px; cursor: pointer; padding: 4px 0; text-decoration: underline; }
+  .bag-recs { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .bag-recs h4 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+  .bag-rec-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .bag-rec {
+    border: 1px solid var(--line);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bag-rec img { width: 100%; aspect-ratio: 4/3; object-fit: cover; background: var(--surface); cursor: pointer; }
+  .bag-rec .br-n { font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+  .bag-rec .br-p { font-size: 12.5px; color: var(--ink-2); }
+  .bag-rec button {
+    border: 1px solid var(--ink);
+    background: var(--white);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: auto;
+  }
+  .bag-rec button:hover { background: var(--ink); color: var(--white); }
+  .bag-ft { padding: 18px 24px; border-top: 1px solid var(--line); background: var(--white); }
+  .bag-sub { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+
+  /* ---------- Snowflake Inspector Drawer (collapsible, clean technical panel) ---------- */
+  aside.inspector {
+    background: #0c121e;
+    color: #cbd5e1;
+    border-left: 1px solid #1e293b;
+    overflow: hidden;
+    height: calc(100vh - 100px);
+    position: sticky;
+    top: 64px;
+    display: flex;
+    flex-direction: column;
+  }
+  .insp-hd {
+    padding: 14px 18px;
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex: none;
+  }
+  .insp-hd h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: #fff; letter-spacing: 0.02em; }
+  .insp-hd small { color: #94a3b8; font-size: 11.5px; display: block; margin-top: 2px; }
+  .insp-tabs { display: flex; gap: 4px; padding: 10px 18px 0; border-bottom: 1px solid #1e293b; flex: none; }
+  .insp-tabs button {
+    border: 0;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 10px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .insp-tabs button.active { color: #fff; border-bottom-color: var(--sf); }
+  .insp-body { flex: 1; overflow-y: auto; padding: 14px 18px 28px; font-size: 12px; }
+  .insp-card {
+    background: #111827;
+    border: 1px solid #1f2937;
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+  }
+  .insp-card h4 {
+    margin: 0 0 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .insp-card.batch h4 { color: var(--batch); }
+  .insp-card.stream h4 { color: var(--stream); }
+  .insp-card.realtime h4 { color: var(--rt); }
+  .insp-card.model h4 { color: var(--sf); }
+  .insp-kv { width: 100%; border-collapse: collapse; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+  .insp-kv td { padding: 3px 4px; border-bottom: 1px solid #182032; vertical-align: top; }
+  .insp-kv td.k { color: #94a3b8; width: 44%; }
+  .insp-kv td.v { color: #e2e8f0; text-align: right; word-break: break-word; }
+  .insp-kv td.v.up { color: #4ade80; font-weight: 700; }
+  .insp-bar-row { display: grid; grid-template-columns: 104px 1fr 40px; gap: 8px; align-items: center; margin: 4px 0; font-size: 11.5px; }
+  .insp-track { height: 7px; background: #1e293b; border-radius: 4px; overflow: hidden; }
+  .insp-fill { height: 100%; background: var(--sf); border-radius: 4px; transition: width .35s; }
+  .insp-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .insp-stat { background: #111827; border: 1px solid #1f2937; border-radius: 8px; padding: 8px 10px; }
+  .insp-stat small { display: block; font-size: 10.5px; color: #94a3b8; }
+  .insp-stat b { font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: #a3e635; }
+  .insp-log-item { border-left: 2px solid #334155; padding: 6px 0 6px 10px; margin-bottom: 10px; }
+  .insp-log-item .lh { display: flex; justify-content: space-between; color: #fff; font-weight: 600; margin-bottom: 3px; }
+  .insp-log-item .ls { color: #94a3b8; font-size: 11.5px; line-height: 1.45; }
+  pre.code { margin: 6px 0 0; background: #030712; border: 1px solid #1f2937; border-radius: 6px; padding: 8px; font-size: 11px; color: #bae6fd; white-space: pre-wrap; word-break: break-all; }
+
+  /* ---------- Subtle Presenter Tour Bar (bottom-left pill, optional) ---------- */
+  .tour-dock {
+    position: fixed;
+    left: 24px;
+    bottom: 20px;
+    z-index: 45;
+    background: #111111;
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 12px 16px;
+    max-width: 470px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.24);
+    display: none;
+    gap: 14px;
+    align-items: center;
+  }
+  .tour-dock.open { display: flex; }
+  .tour-dock .td-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sf); font-weight: 700; margin-bottom: 3px; }
+  .tour-dock .td-t { font-size: 13px; line-height: 1.4; color: #e5e5e5; }
+  .tour-dock .td-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .tour-dock button {
+    border: 1px solid rgba(255,255,255,0.24);
+    background: transparent;
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tour-dock button.primary { background: var(--white); color: var(--ink); border-color: var(--white); }
+
+  /* ---------- Subtle Toast ---------- */
+  .toast {
+    position: fixed;
+    right: 24px;
+    bottom: 20px;
+    z-index: 80;
+    background: #111;
+    color: #fff;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ---------- Footer ---------- */
+  footer.site-ft {
+    margin-top: 72px;
+    border-top: 1px solid var(--line);
+    padding: 36px 32px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12.5px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="util-bar">
+  <div class="util-left">
+    <span class="util-ship" id="utilShip">Free standard shipping on orders $75+</span>
+  </div>
+  <div class="util-right">
+    <span style="display:inline-flex;align-items:center;gap:4px">
+      <select class="util-select" id="locSelect" onchange="changeLocation()" title="Location used for real-time weather recommendations"></select>
+      <span id="utilWx" style="color:var(--ink-2);font-weight:500"></span>
+    </span>
+    <span class="sep">|</span>
+    <label>Account:
+      <select class="util-select" id="who" onchange="switchAccount()"></select>
+    </label>
+    <span class="sep">|</span>
+    <button class="util-btn" id="tourBtn" onclick="toggleTour()">Demo Script</button>
+    <button class="util-btn" id="inspBtn" onclick="toggleInspector()">
+      <span class="util-dot"></span>Snowflake Inspector
+    </button>
+    <button class="util-btn" onclick="resetSession()" title="Start a fresh anonymous/signed-in session">New Session</button>
+  </div>
+</div>
+
+<header class="main-nav">
+  <div class="wordmark" onclick="goHome()">NORTHWIND</div>
+  <nav class="dept-nav" id="deptNav"></nav>
+  <div class="nav-actions">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="searchInput" type="search" placeholder="Search" onkeydown="if(event.key==='Enter') runSearch()">
+    </div>
+    <button class="icon-btn" onclick="openBag(true)" aria-label="Shopping Bag">
+      <svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      <span class="bag-count zero" id="bagCount">0</span>
+    </button>
+  </div>
+</header>
+
+<div class="shell">
+  <main class="storefront" id="main"></main>
+  <aside class="inspector" id="inspector">
+    <div class="insp-hd">
+      <div>
+        <h3>Snowflake Online Feature Store</h3>
+        <small id="inspSid"></small>
+      </div>
+      <button class="util-btn" style="color:#cbd5e1" onclick="toggleInspector()">Close</button>
+    </div>
+    <div class="insp-tabs">
+      <button id="tabFeatures" class="active" onclick="setInspTab('features')">3-Tier Features</button>
+      <button id="tabModel" onclick="setInspTab('model')">Model Request</button>
+      <button id="tabLog" onclick="setInspTab('log')">Event Stream</button>
+    </div>
+    <div class="insp-body" id="inspBody"></div>
+  </aside>
+</div>
+
+<div class="drawer-backdrop" id="bagBackdrop" onclick="openBag(false)"></div>
+<div class="bag-drawer" id="bagDrawer">
+  <div class="bag-hd">
+    <h3 id="bagTitle">Bag</h3>
+    <button class="bag-close" onclick="openBag(false)" aria-label="Close">&times;</button>
+  </div>
+  <div class="bag-ship" id="bagShip"></div>
+  <div class="bag-body" id="bagBody"></div>
+  <div class="bag-ft" id="bagFoot"></div>
+</div>
+
+<div class="tour-dock" id="tourDock"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------------------------------------------------------------------------
+// Verified photography (Unsplash) + editorial campaign copy per category
+// ---------------------------------------------------------------------------
+const HERO_IMG = {
+  OUTD: "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=1500&q=80",
+  HOME: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=1500&q=80",
+  ELEC: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1500&q=80",
+  APPL: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=1500&q=80",
+  SPRT: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1500&q=80",
+  BEAU: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1500&q=80",
+  BOOK: "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1500&q=80",
+  GRDN: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=1500&q=80",
+  PETS: "https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=1500&q=80",
+  TOYS: "https://images.unsplash.com/photo-1558060370-d644479cb6f7?auto=format&fit=crop&w=1500&q=80",
+};
+const HERO_COPY = {
+  OUTD: { eye: "Trail & Camp", title: "Built for the ridge.", sub: "Ultralight shelters, down layers, and camp hardware engineered for long weekends outside." },
+  HOME: { eye: "Home & Kitchen", title: "Made for the table.", sub: "Heirloom cookware, sharp cutlery, and countertop essentials designed to stay out on display." },
+  ELEC: { eye: "Audio & Tech", title: "Clearer every day.", sub: "Studio-tuned headphones, compact chargers, and desk gear with zero visual clutter." },
+  APPL: { eye: "Apparel", title: "Layers that move.", sub: "Breathable merino, weatherproof shells, and everyday staples cut for town or trail." },
+  SPRT: { eye: "Training & Fitness", title: "Train on your terms.", sub: "Home studio weights, recovery tools, and performance essentials built to last." },
+  BEAU: { eye: "Skin & Body", title: "Daily ritual, simplified.", sub: "Clean formulations and barrier-first skincare chosen for real results." },
+  BOOK: { eye: "Books & Print", title: "Worth keeping.", sub: "Field guides, cookbooks, and new editions curated for slow mornings." },
+  GRDN: { eye: "Garden & Patio", title: "Grow something.", sub: "Forged pruning tools, planters, and raised-bed kits for any outdoor space." },
+  PETS: { eye: "Pet Goods", title: "For your best trail partner.", sub: "Durable leashes, washable beds, and travel gear made for daily walks." },
+  TOYS: { eye: "Toys & Games", title: "Play without screens.", sub: "Tactile wooden sets, classic tabletop games, and STEM kits built to pass down." },
+};
+const PROD_IMGS = {
+  OUTD: ["1478131143081-80f7f84ca84d","1523987355523-c7b5b0dd90a7","1551632811-561732d1e306","1510312305653-8ed496efae75","1537905569824-f89f14cceb68"],
+  HOME: ["1556910103-1c02745aae4d","1593618998160-e34014e67546","1517701550927-30cf4ba1dba5","1556909114-f6e7ad7d3136","1585515320310-259814833e62"],
+  ELEC: ["1590658268037-6bf12165a8df","1546435770-a3e426bf472b","1587829741301-dc798b83add3","1523275335684-37898b6baf30","1527814050087-3793815479db"],
+  APPL: ["1521572163474-6864f9cf17ab","1551028719-00167b16eac5","1542291026-7eec264c27ff","1556821840-3a63f95609a7","1591047139829-d91aecb6caea"],
+  SPRT: ["1592432678016-e910b452f9a2","1583454110551-21f2fa2afe61","1517838277536-f5f99be501cd","1571019613454-1cb2f99b2d8b"],
+  BEAU: ["1620916566398-39f1143ab7be","1571781926291-c477ebfd024b","1556228720-195a672e8a03","1598440947619-2c35fc9aa908"],
+  BOOK: ["1544947950-fa07a98d237f","1543002588-bfa74002ed7e","1495446815901-a7297e633e8d"],
+  GRDN: ["1466692476868-aef1dfb1e735","1485955900006-10f4d324d411","1523348837708-15d4a09cfac2"],
+  PETS: ["1583511655857-d19b40a7a54e","1514888286974-6c03e2ca1dba","1601758228041-f3b2795255f1"],
+  TOYS: ["1587654780291-39c9404d746b","1566576912321-d58ddd7a6088","1596461404969-9ae70f2830c1"],
+};
+
+// Realistic retail department grouping (top nav stays calm like Nike/Ulta)
+const DEPARTMENTS = [
+  { id: "HOME_PAGE", label: "Featured", cats: null },
+  { id: "MEN", label: "Men", cats: ["APPL", "OUTD", "SPRT"] },
+  { id: "WOMEN", label: "Women", cats: ["APPL", "BEAU", "SPRT"] },
+  { id: "OUTD", label: "Outdoor", cats: ["OUTD"] },
+  { id: "HOME", label: "Home & Kitchen", cats: ["HOME", "GRDN"] },
+  { id: "ELEC", label: "Tech", cats: ["ELEC"] },
+  { id: "MORE", label: "Lifestyle", cats: ["BOOK", "PETS", "TOYS"] },
+];
+
+// Presenter script (optional floating bar — never hijacks or reshuffles the store)
+const SCRIPT = [
+  {
+    title: "1 / 5 · Cold Start from Identity Spine",
+    text: "Alex is signed in with 0 clicks. Home hero & 'Recommended for you' come purely from the Batch Customer 360 feature view in Snowflake.",
+    cta: "Open Down Sleeping Bag",
+    go: () => openPDP("OUTD-002"),
+  },
+  {
+    title: "2 / 5 · In-Session Signal (On-Pattern)",
+    text: "Viewing the Down Sleeping Bag streamed an event into Snowflake (~100 ms). The PDP's 'You might also like' carousel reflects Outdoor gear.",
+    cta: "Browse Home & Kitchen → Chef's Knife",
+    go: () => openPDP("HOME-002"),
+  },
+  {
+    title: "3 / 5 · One Stray Click Doesn't Overreact",
+    text: "Alex viewed one Chef's Knife. Check the Inspector: INTENT_SHIFT rose, but the model still holds Outdoor because of Alex's history.",
+    cta: "View Cast Iron Skillet",
+    go: () => openPDP("HOME-001"),
+  },
+  {
+    title: "4 / 5 · Intent Shifts to Gift Shopping",
+    text: "A second Home & Kitchen view confirms a real shift. 'You might also like' now surfaces Home & Kitchen items matched to Alex's price tier.",
+    cta: "View Spice Rack & Add to Bag",
+    go: () => openPDP("HOME-015"),
+  },
+  {
+    title: "5 / 5 · Bag Drawer & Return Home",
+    text: "Add the Spice Rack to your bag to see it excluded from recommendations, free shipping unlock via CART_CONTEXT_RTFV, then click NORTHWIND to see the updated Home page.",
+    cta: "Add Spice Rack to Bag",
+    go: () => addToBag("HOME-015", true),
+  },
+];
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+const state = {
+  products: [], byId: {}, cats: [], catMap: {}, brands: {}, personas: [], cities: [], anon: "ANON", threshold: 75,
+  who: "C-ALEX", sid: null, bag: [], weather: null, locPreset: "auto",
+  view: { page: "home", dept: "HOME_PAGE", pid: null, query: "", sort: "recommended", subCat: null },
+  last: null, prevTiers: null,
+  inspectorOpen: false, inspTab: "features",
+  tourOpen: false, tourStep: 0,
+  logs: [],
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = (v) => "$" + Number(v).toFixed(2);
+const catName = (c) => (state.catMap[c] || { name: c }).name;
+const bagSubtotal = () => state.bag.reduce((s, p) => s + p.PRICE, 0);
+
+function prodImg(p) {
+  const arr = PROD_IMGS[p.CATEGORY] || PROD_IMGS.OUTD;
+  const idx = (parseInt(p.PRODUCT_ID.split("-")[1], 10) - 1) % arr.length;
+  return `https://images.unsplash.com/photo-${arr[idx]}?auto=format&fit=crop&w=640&q=80`;
+}
+function ratingFor(p) {
+  // Deterministic realistic rating/review count from popularity & ID (no random flicker)
+  const n = parseInt(p.PRODUCT_ID.split("-")[1], 10) || 1;
+  const stars = (4.2 + ((n * 17 + Math.round(p.POPULARITY)) % 8) * 0.1).toFixed(1);
+  const count = Math.max(18, Math.round(p.POPULARITY * 3.4 + n * 11));
+  return { stars, count };
+}
+function fallbackImg(el) {
+  el.onerror = null;
+  el.src = "data:image/svg+xml," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="630"><rect width="100%" height="100%" fill="#f0f0f0"/><text x="50%" y="50%" text-anchor="middle" fill="#999" font-family="Helvetica,Arial,sans-serif" font-size="18">NORTHWIND</text></svg>`
+  );
+}
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+async function post(url, body) {
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return await r.json();
+  } catch (e) { return { error: String(e) }; }
+}
+
+// ---------------------------------------------------------------------------
+// API & Session Lifecycle (realistic: updates only on navigation / PDP / Bag / Sign-in)
+// ---------------------------------------------------------------------------
+async function resetSession() {
+  state.sid = "S-web-" + Math.random().toString(16).slice(2, 10);
+  state.bag = [];
+  state.logs = [];
+  state.prevTiers = null;
+  state.tourStep = 0;
+  updateBagCount();
+  const res = await post("/api/personalize", { customer_id: state.who, session_id: state.sid, cart_subtotal: 0, weather: state.weather });
+  storePrediction(res, "Session loaded (" + accountLabel(state.who) + ")");
+  state.view = { page: "home", dept: "HOME_PAGE", pid: null, query: "", sort: "recommended", subCat: null };
+  renderAll();
+}
+
+async function switchAccount() {
+  const prev = state.who;
+  state.who = $("who").value;
+  // Keeps the active session ID — demonstrates live identity resolution when signing in mid-session
+  const res = await post("/api/personalize", { customer_id: state.who, session_id: state.sid, cart_subtotal: bagSubtotal(), weather: state.weather });
+  storePrediction(res, `${prev === state.anon ? "Signed in as" : "Switched to"} ${accountLabel(state.who)} (same session)`);
+  renderAll();
+  showToast(`Signed in as ${accountLabel(state.who)}`);
+}
+
+async function loadWeather(lat = null, lon = null, city = null) {
+  const params = new URLSearchParams();
+  if (lat !== null && lon !== null) { params.set("lat", lat); params.set("lon", lon); }
+  if (city) params.set("city", city);
+  const qs = params.toString();
+  try {
+    const wx = await (await fetch("/api/weather" + (qs ? "?" + qs : ""))).json();
+    if (!wx.error) {
+      state.weather = wx;
+      renderWeatherBadge();
+      if (state.sid) {
+        const res = await post("/api/personalize", {
+          customer_id: state.who, session_id: state.sid, cart_subtotal: bagSubtotal(), weather: state.weather,
+        });
+        storePrediction(res, `Weather updated · ${wx.city} (${Math.round(wx.temp_f)}°F ${wx.condition})`);
+        if (state.view.page === "home") renderHome();
+        renderInspector();
+      }
+    }
+  } catch (_) {}
+}
+
+function detectBrowserLocation() {
+  if (!navigator.geolocation) return loadWeather();
+  // Start with IP fallback immediately so page has local weather right away, then refine with browser GPS if granted
+  loadWeather();
+  navigator.geolocation.getCurrentPosition(
+    pos => loadWeather(pos.coords.latitude, pos.coords.longitude, null),
+    () => {},
+    { timeout: 6000, maximumAge: 300000 }
+  );
+}
+
+async function changeLocation() {
+  const id = $("locSelect").value;
+  state.locPreset = id;
+  if (id === "auto") {
+    showToast("Detecting current location...");
+    return detectBrowserLocation();
+  }
+  const preset = state.cities.find(c => c.id === id);
+  if (preset) {
+    showToast(`Checking live weather in ${preset.city}...`);
+    await loadWeather(preset.lat, preset.lon, preset.city);
+  }
+}
+
+function renderWeatherBadge() {
+  const el = $("utilWx");
+  if (!state.weather) { el.textContent = "Locating..."; return; }
+  el.textContent = `${Math.round(state.weather.temp_f)}°F ${state.weather.condition}`;
+  const autoOpt = $("locSelect")?.querySelector('option[value="auto"]');
+  if (autoOpt && state.locPreset === "auto") {
+    autoOpt.textContent = `${state.weather.city} (Current)`;
+  }
+}
+
+function makeEvents(type, p) {
+  const now = Date.now();
+  const ev = (t, i) => ({
+    SESSION_ID: state.sid,
+    EVENT_TS: new Date(now + i).toISOString(),
+    EVENT_TYPE: t,
+    PRODUCT_ID: p.PRODUCT_ID,
+    CATEGORY: p.CATEGORY,
+    PRICE: p.PRICE,
+  });
+  return type === "view" ? [ev("view", 0)] : [ev("view", 0), ev(type, 1)];
+}
+
+async function trackAndRefresh(type, p, label) {
+  const events = makeEvents(type, p);
+  const res = await post("/api/track", {
+    customer_id: state.who,
+    session_id: state.sid,
+    events,
+    cart_subtotal: bagSubtotal(),
+    weather: state.weather,
+  });
+  storePrediction(res, label || `${type.replace("_", " ")} · ${p.NAME}`);
+  return res;
+}
+
+function storePrediction(res, label) {
+  if (!res || res.error) {
+    if (res?.error) showToast("Snowflake error: " + res.error.slice(0, 80));
+    return;
+  }
+  state.prevTiers = state.last ? state.last.features.tiers : null;
+  state.last = res;
+  state.logs.unshift({
+    ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+    label,
+    visible_ms: res.visible_ms,
+    query_ms: res.features?.query_ms,
+    model_ms: res.prediction?.model_ms,
+    total_ms: res.server_total_ms,
+    topCat: res.prediction?.top_category,
+    topScore: res.prediction?.category_scores?.[res.prediction?.top_category],
+    shift: res.features?.tiers?.realtime?.INTENT_SHIFT,
+  });
+  if (state.logs.length > 25) state.logs.pop();
+  renderUtilShip();
+  renderInspector();
+}
+
+function accountLabel(id) {
+  if (id === state.anon) return "Guest";
+  return (state.personas.find(p => p.CUSTOMER_ID === id) || {}).FIRST_NAME || id;
+}
+
+// ---------------------------------------------------------------------------
+// Navigation (real multi-view retail flow: Home, Department/PLP, Search, PDP)
+// ---------------------------------------------------------------------------
+function goHome() {
+  state.view = { page: "home", dept: "HOME_PAGE", pid: null, query: "", sort: "recommended", subCat: null };
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  renderAll();
+}
+
+function goDept(deptId) {
+  if (deptId === "HOME_PAGE") return goHome();
+  state.view = { page: "plp", dept: deptId, pid: null, query: "", sort: "recommended", subCat: null };
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  renderAll();
+}
+
+function runSearch() {
+  const q = $("searchInput").value.trim();
+  if (!q) return goHome();
+  state.view = { page: "search", dept: null, pid: null, query: q, sort: "recommended", subCat: null };
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  renderAll();
+}
+
+async function openPDP(pid) {
+  const p = state.byId[pid];
+  if (!p) return;
+  state.view = { ...state.view, page: "pdp", pid };
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  // Render PDP immediately so navigation feels instant; only the "You might also like" rail updates once Snowflake returns
+  renderAll();
+  await trackAndRefresh("view", p, `Viewed ${p.NAME} (${p.CATEGORY})`);
+  // Only refresh the PDP recommendation carousel + inspector — never disturb the product you're reading
+  if (state.view.page === "pdp" && state.view.pid === pid) {
+    renderPdpRecs(p);
+  }
+}
+
+async function addToBag(pid, openDrawer = true) {
+  const p = state.byId[pid];
+  if (!p) return;
+  state.bag.push(p);
+  updateBagCount();
+  showToast(`Added ${p.NAME} to bag`);
+  if (openDrawer) openBag(true);
+  await trackAndRefresh("add_to_cart", p, `Added to bag · ${p.NAME}`);
+  renderBag();
+  if (state.view.page === "pdp" && state.view.pid === pid) renderPdpRecs(p);
+}
+
+function removeFromBag(idx) {
+  state.bag.splice(idx, 1);
+  updateBagCount();
+  // Refresh CART_CONTEXT_RTFV for the updated free-shipping gap
+  post("/api/personalize", { customer_id: state.who, session_id: state.sid, cart_subtotal: bagSubtotal(), weather: state.weather })
+    .then(res => { storePrediction(res, "Updated bag subtotal"); renderBag(); });
+  renderBag();
+}
+
+async function checkoutBag() {
+  if (!state.bag.length) return;
+  const last = state.bag[state.bag.length - 1];
+  const count = state.bag.length;
+  state.bag = [];
+  updateBagCount();
+  openBag(false);
+  showToast(`Order placed for ${count} item${count > 1 ? "s" : ""}. Thank you.`);
+  await trackAndRefresh("purchase", last, `Purchased · ${last.NAME}`);
+  if (state.view.page === "home") renderMain();
+}
+
+// ---------------------------------------------------------------------------
+// Rendering: Nav, Shipping Bar, Cards
+// ---------------------------------------------------------------------------
+function renderNav() {
+  $("deptNav").innerHTML = DEPARTMENTS.map(d =>
+    `<button class="${state.view.dept === d.id && state.view.page !== 'pdp' ? 'active' : ''}" onclick="goDept('${d.id}')">${esc(d.label)}</button>`
+  ).join("");
+}
+
+function renderUtilShip() {
+  const cart = state.last?.cart || {};
+  const gap = cart.FREE_SHIP_GAP ?? state.threshold;
+  const el = $("utilShip");
+  if (cart.FREE_SHIP_UNLOCKED) {
+    el.className = "util-ship ok";
+    el.innerHTML = "<b>Free shipping unlocked</b> on your order";
+  } else if (state.bag.length) {
+    el.className = "util-ship";
+    el.innerHTML = `Add <b>${money(gap)}</b> more for free standard shipping`;
+  } else {
+    el.className = "util-ship";
+    el.innerHTML = `Free standard shipping on orders <b>$${state.threshold}+</b>`;
+  }
+}
+
+function updateBagCount() {
+  const el = $("bagCount");
+  el.textContent = state.bag.length;
+  el.classList.toggle("zero", state.bag.length === 0);
+}
+
+function productCardHTML(p, opts = {}) {
+  const r = ratingFor(p);
+  const inBag = state.bag.some(x => x.PRODUCT_ID === p.PRODUCT_ID);
+  const badge = opts.badge || (inBag ? "In Bag" : (p.POPULARITY > 165 ? "Best Seller" : ""));
+  return `<article class="p-card" onclick="openPDP('${p.PRODUCT_ID}')">
+    <div class="thumb">
+      <img src="${prodImg(p)}" alt="${esc(p.NAME)}" loading="lazy" onerror="fallbackImg(this)">
+      ${badge ? `<span class="tag-badge">${esc(badge)}</span>` : ""}
+      <button class="quick-add" onclick="event.stopPropagation(); addToBag('${p.PRODUCT_ID}', true)">${inBag ? "Add Another" : "Add to Bag"}</button>
+    </div>
+    <div class="p-brand">${esc(state.brands[p.BRAND] || p.BRAND)}</div>
+    <div class="p-name">${esc(p.NAME)}</div>
+    <div class="p-cat">${esc(catName(p.CATEGORY))}</div>
+    <div class="p-rating"><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span> ${r.stars} (${r.count})</div>
+    <div class="p-price">${money(p.PRICE)}</div>
+  </article>`;
+}
+
+function recommendedProducts(excludePid = null, limit = 8) {
+  const pred = state.last?.prediction;
+  const inBag = new Set(state.bag.map(p => p.PRODUCT_ID));
+  const list = [];
+  if (pred) {
+    for (const t of pred.top_products) {
+      const p = state.byId[t.product_id];
+      if (p && p.PRODUCT_ID !== excludePid && !inBag.has(p.PRODUCT_ID)) list.push(p);
+    }
+    if (list.length < limit) {
+      const seen = new Set(list.map(p => p.PRODUCT_ID));
+      const cs = pred.category_scores || {};
+      const rest = [...state.products]
+        .filter(p => !seen.has(p.PRODUCT_ID) && p.PRODUCT_ID !== excludePid && !inBag.has(p.PRODUCT_ID))
+        .sort((a, b) => ((cs[b.CATEGORY] || 0) * 100 + b.POPULARITY / 1000) - ((cs[a.CATEGORY] || 0) * 100 + a.POPULARITY / 1000));
+      list.push(...rest.slice(0, limit - list.length));
+    }
+  } else {
+    list.push(...[...state.products].filter(p => p.PRODUCT_ID !== excludePid).sort((a, b) => b.POPULARITY - a.POPULARITY).slice(0, limit));
+  }
+  return list.slice(0, limit);
+}
+
+function scrollCarousel(id, dir) {
+  const el = $(id);
+  if (el) el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: "smooth" });
+}
+
+// ---------------------------------------------------------------------------
+// Views: Home, Department/PLP, Search, PDP
+// ---------------------------------------------------------------------------
+function renderMain() {
+  const v = state.view;
+  if (v.page === "home") return renderHome();
+  if (v.page === "plp") return renderPLP();
+  if (v.page === "search") return renderSearch();
+  if (v.page === "pdp") return renderPDP();
+}
+
+function weatherProducts(limit = 8) {
+  const wf = state.last?.weather_features;
+  if (!wf || wf.error || !wf.WEATHER_SKUS) return [];
+  const inBag = new Set(state.bag.map(p => p.PRODUCT_ID));
+  const targetTier = Number(wf.TARGET_PRICE_TIER ?? 1.5);
+  const cs = state.last?.prediction?.category_scores || {};
+  return wf.WEATHER_SKUS.split("|")
+    .map(id => state.byId[id])
+    .filter(p => p && !inBag.has(p.PRODUCT_ID))
+    .sort((a, b) => {
+      const sa = (cs[a.CATEGORY] || 0) * 3 - Math.abs(a.PRICE_TIER - targetTier) * 0.4 + a.POPULARITY / 1000;
+      const sb = (cs[b.CATEGORY] || 0) * 3 - Math.abs(b.PRICE_TIER - targetTier) * 0.4 + b.POPULARITY / 1000;
+      return sb - sa;
+    })
+    .slice(0, limit);
+}
+
+const WEATHER_HEADLINE = {
+  snow_freezing: "Cold-weather layers & cozy essentials",
+  rainy: "Wet-weather gear & rainy-day picks",
+  cold: "Chilly-day layers & warm staples",
+  warm_sunny: "Sun protection & warm-weather gear",
+  mild: "Everyday picks for mild conditions",
+};
+
+function renderHome() {
+  const pred = state.last?.prediction;
+  const topCat = pred?.top_category || "OUTD";
+  const copy = HERO_COPY[topCat] || HERO_COPY.OUTD;
+  const firstName = state.last?.features?.tiers?.batch?.FIRST_NAME;
+  const picks = recommendedProducts(null, 8);
+  const wxPicks = weatherProducts(8);
+  const wf = state.last?.weather_features;
+  const wxSection = (state.weather && wxPicks.length) ? `
+      <section class="section">
+        <div class="section-hd">
+          <div>
+            <h2>Picked for ${esc(state.weather.city)} · ${Math.round(state.weather.temp_f)}&deg;F ${esc(state.weather.condition)}</h2>
+            <div class="sub">${esc(WEATHER_HEADLINE[wf?.WEATHER_BUCKET] || "Matched to live local conditions")} — ranked for your price tier in real time</div>
+          </div>
+          <div class="hd-actions">
+            <button class="arrow-btn" onclick="scrollCarousel('carWx', -1)" aria-label="Previous">&#8249;</button>
+            <button class="arrow-btn" onclick="scrollCarousel('carWx', 1)" aria-label="Next">&#8250;</button>
+          </div>
+        </div>
+        <div class="carousel" id="carWx">${wxPicks.map(p => productCardHTML(p, { badge: `${Math.round(state.weather.temp_f)}°F Pick` })).join("")}</div>
+      </section>` : "";
+  const bestSellers = [...state.products].sort((a, b) => b.POPULARITY - a.POPULARITY).slice(0, 8);
+  const heroDept = DEPARTMENTS.find(d => d.cats && d.cats.includes(topCat))?.id || "OUTD";
+
+  // Two calm secondary campaign tiles (Nike alternating editorial rhythm)
+  const secondary = topCat === "HOME" ? ["OUTD", "APPL"] : ["HOME", "ELEC"];
+
+  $("main").innerHTML = `
+    <section class="hero-wrap">
+      <img src="${HERO_IMG[topCat]}" alt="${esc(copy.title)}" onerror="fallbackImg(this)">
+      <div class="hero-scrim"></div>
+      <div class="hero-content">
+        <div class="hero-eyebrow">${esc(copy.eye)}</div>
+        <h1 class="hero-title">${esc(copy.title)}</h1>
+        <p class="hero-sub">${esc(copy.sub)}</p>
+        <div class="hero-ctas">
+          <button class="pill-btn white" onclick="goDept('${heroDept}')">Shop ${esc(catName(topCat))}</button>
+          <button class="pill-btn ghost-white" onclick="goDept('MEN')">Shop Men</button>
+          <button class="pill-btn ghost-white" onclick="goDept('WOMEN')">Shop Women</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <section class="section">
+        <div class="section-hd">
+          <div>
+            <h2>${firstName ? `Recommended for ${esc(firstName)}` : "Recommended for you"}</h2>
+            <div class="sub">${firstName ? "Curated from your order history and current visit" : "Updated as you browse"}</div>
+          </div>
+          <div class="hd-actions">
+            <button class="arrow-btn" onclick="scrollCarousel('carRecs', -1)" aria-label="Previous">&#8249;</button>
+            <button class="arrow-btn" onclick="scrollCarousel('carRecs', 1)" aria-label="Next">&#8250;</button>
+          </div>
+        </div>
+        <div class="carousel" id="carRecs">${picks.map(p => productCardHTML(p)).join("")}</div>
+      </section>
+      ${wxSection}
+
+      <section class="section">
+        <div class="dual-tiles">
+          ${secondary.map(c => {
+            const dept = DEPARTMENTS.find(d => d.cats && d.cats.includes(c))?.id || "OUTD";
+            return `<div class="ed-tile" onclick="goDept('${dept}')">
+              <img src="${HERO_IMG[c]}" alt="${esc(catName(c))}" loading="lazy" onerror="fallbackImg(this)">
+              <div class="hero-scrim" style="background:linear-gradient(0deg,rgba(0,0,0,.62),rgba(0,0,0,.1))"></div>
+              <div class="ed-cap">
+                <small>${esc(HERO_COPY[c].eye)}</small>
+                <h3>${esc(HERO_COPY[c].title)}</h3>
+                <span class="pill-btn white" style="padding:8px 18px;font-size:13px">Shop ${esc(catName(c))}</span>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-hd">
+          <div>
+            <h2>Trending Now</h2>
+            <div class="sub">Most-viewed staples across Northwind</div>
+          </div>
+          <div class="hd-actions">
+            <button class="arrow-btn" onclick="scrollCarousel('carTrend', -1)" aria-label="Previous">&#8249;</button>
+            <button class="arrow-btn" onclick="scrollCarousel('carTrend', 1)" aria-label="Next">&#8250;</button>
+          </div>
+        </div>
+        <div class="carousel" id="carTrend">${bestSellers.map(p => productCardHTML(p)).join("")}</div>
+      </section>
+    </div>
+    ${footerHTML()}
+  `;
+}
+
+function sortProducts(list, mode) {
+  const arr = [...list];
+  if (mode === "price_asc") return arr.sort((a, b) => a.PRICE - b.PRICE);
+  if (mode === "price_desc") return arr.sort((a, b) => b.PRICE - a.PRICE);
+  if (mode === "popular") return arr.sort((a, b) => b.POPULARITY - a.POPULARITY);
+  // "recommended": sort within this fixed department by the model's current scores
+  const pred = state.last?.prediction;
+  if (!pred) return arr.sort((a, b) => b.POPULARITY - a.POPULARITY);
+  const rankIdx = {};
+  pred.top_products.forEach((t, i) => rankIdx[t.product_id] = 500 - i);
+  const cs = pred.category_scores || {};
+  return arr.sort((a, b) =>
+    ((rankIdx[b.PRODUCT_ID] || 0) + (cs[b.CATEGORY] || 0) * 100 + b.POPULARITY / 1000) -
+    ((rankIdx[a.PRODUCT_ID] || 0) + (cs[a.CATEGORY] || 0) * 100 + a.POPULARITY / 1000)
+  );
+}
+
+function renderPLP() {
+  const dept = DEPARTMENTS.find(d => d.id === state.view.dept) || DEPARTMENTS[1];
+  const base = state.products.filter(p => dept.cats.includes(p.CATEGORY));
+  const filtered = state.view.subCat ? base.filter(p => p.CATEGORY === state.view.subCat) : base;
+  const items = sortProducts(filtered, state.view.sort);
+
+  $("main").innerHTML = `
+    <div class="container">
+      <div class="plp-head">
+        <div>
+          <div class="breadcrumb"><button onclick="goHome()">Home</button> / <span>${esc(dept.label)}</span></div>
+          <h1>${esc(dept.label)}<span class="count">(${items.length})</span></h1>
+        </div>
+        <div class="plp-controls">
+          <label style="font-size:13px;color:var(--muted)">Sort by
+            <select class="sort-select" onchange="state.view.sort=this.value; renderPLP()">
+              <option value="recommended" ${state.view.sort==='recommended'?'selected':''}>Featured for You</option>
+              <option value="popular" ${state.view.sort==='popular'?'selected':''}>Best Sellers</option>
+              <option value="price_asc" ${state.view.sort==='price_asc'?'selected':''}>Price: Low to High</option>
+              <option value="price_desc" ${state.view.sort==='price_desc'?'selected':''}>Price: High to Low</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      ${dept.cats.length > 1 ? `
+        <div class="filter-pills">
+          <button class="${!state.view.subCat ? 'active' : ''}" onclick="state.view.subCat=null; renderPLP()">All ${esc(dept.label)}</button>
+          ${dept.cats.map(c => `<button class="${state.view.subCat===c ? 'active' : ''}" onclick="state.view.subCat='${c}'; renderPLP()">${esc(catName(c))}</button>`).join("")}
+        </div>` : `<div style="height:22px"></div>`}
+
+      <div class="plp-grid">${items.map(p => productCardHTML(p)).join("")}</div>
+    </div>
+    ${footerHTML()}
+  `;
+}
+
+function renderSearch() {
+  const q = state.view.query.toLowerCase();
+  const matches = state.products.filter(p =>
+    p.NAME.toLowerCase().includes(q) ||
+    catName(p.CATEGORY).toLowerCase().includes(q) ||
+    (state.brands[p.BRAND] || "").toLowerCase().includes(q)
+  );
+  const items = sortProducts(matches, state.view.sort);
+  $("main").innerHTML = `
+    <div class="container">
+      <div class="plp-head">
+        <div>
+          <div class="breadcrumb"><button onclick="goHome()">Home</button> / <span>Search</span></div>
+          <h1>Results for "${esc(state.view.query)}"<span class="count">(${items.length})</span></h1>
+        </div>
+      </div>
+      <div style="height:22px"></div>
+      ${items.length
+        ? `<div class="plp-grid">${items.map(p => productCardHTML(p)).join("")}</div>`
+        : `<p style="color:var(--muted);margin:24px 0 36px">No exact matches for "${esc(state.view.query)}". Here is what we think you'll like:</p>
+           <div class="plp-grid">${recommendedProducts(null, 8).map(p => productCardHTML(p)).join("")}</div>`}
+    </div>
+    ${footerHTML()}
+  `;
+}
+
+function renderPDP() {
+  const p = state.byId[state.view.pid];
+  if (!p) return goHome();
+  const r = ratingFor(p);
+  const dept = DEPARTMENTS.find(d => d.cats && d.cats.includes(p.CATEGORY)) || DEPARTMENTS[1];
+  const inBag = state.bag.some(x => x.PRODUCT_ID === p.PRODUCT_ID);
+
+  $("main").innerHTML = `
+    <div class="container">
+      <div style="padding-top:20px" class="breadcrumb">
+        <button onclick="goHome()">Home</button> /
+        <button onclick="goDept('${dept.id}')">${esc(dept.label)}</button> /
+        <span>${esc(p.NAME)}</span>
+      </div>
+      <div class="pdp-layout">
+        <div class="pdp-gallery">
+          <img src="${prodImg(p)}" alt="${esc(p.NAME)}" onerror="fallbackImg(this)">
+        </div>
+        <div class="pdp-info">
+          <div class="pdp-brand">${esc(state.brands[p.BRAND] || p.BRAND)}</div>
+          <h1>${esc(p.NAME)}</h1>
+          <div class="pdp-rating"><span style="color:#111">&#9733;&#9733;&#9733;&#9733;&#9733;</span> ${r.stars} · ${r.count} Reviews</div>
+          <div class="pdp-price">${money(p.PRICE)}</div>
+          <p class="pdp-desc">
+            Designed by ${esc(state.brands[p.BRAND] || p.BRAND)} for our ${esc(catName(p.CATEGORY))} collection.
+            Tested for everyday durability with clean, functional detailing and backed by Northwind's 2-year guarantee.
+          </p>
+          <div class="pdp-actions">
+            <button class="pill-btn black" onclick="addToBag('${p.PRODUCT_ID}', true)">${inBag ? "Add Another to Bag" : "Add to Bag"}</button>
+            <button class="pill-btn outline" onclick="buyNow('${p.PRODUCT_ID}')">Express Checkout</button>
+          </div>
+          <div class="pdp-perks">
+            <div><b>Free Shipping</b> — Complimentary standard delivery on orders over $${state.threshold}.</div>
+            <div><b>Easy Returns</b> — Free 30-day returns online or in store.</div>
+            <div><b>SKU</b> — ${esc(p.PRODUCT_ID)}</div>
+          </div>
+        </div>
+      </div>
+
+      <section class="section" style="margin-top:52px;padding-top:32px;border-top:1px solid var(--line)">
+        <div class="section-hd">
+          <div>
+            <h2>You Might Also Like</h2>
+            <div class="sub">Ranked in real time from your profile and current session</div>
+          </div>
+          <div class="hd-actions">
+            <button class="arrow-btn" onclick="scrollCarousel('carPdpRecs', -1)" aria-label="Previous">&#8249;</button>
+            <button class="arrow-btn" onclick="scrollCarousel('carPdpRecs', 1)" aria-label="Next">&#8250;</button>
+          </div>
+        </div>
+        <div class="carousel" id="carPdpRecs"></div>
+      </section>
+    </div>
+    ${footerHTML()}
+  `;
+  renderPdpRecs(p);
+}
+
+function renderPdpRecs(p) {
+  const el = $("carPdpRecs");
+  if (!el) return;
+  const recs = recommendedProducts(p.PRODUCT_ID, 8);
+  el.innerHTML = recs.map(x => productCardHTML(x)).join("");
+}
+
+async function buyNow(pid) {
+  const p = state.byId[pid];
+  if (!p) return;
+  showToast(`Express order placed for ${p.NAME}`);
+  await trackAndRefresh("purchase", p, `Express checkout · ${p.NAME}`);
+  if (state.view.page === "pdp" && state.view.pid === pid) renderPdpRecs(p);
+}
+
+function footerHTML() {
+  return `<footer class="site-ft">
+    <div><strong style="color:var(--ink);letter-spacing:.1em">NORTHWIND</strong> &nbsp;&copy; 2026 Northwind Supply Co. All rights reserved.</div>
+    <div>Powered by Snowflake Online Feature Store &amp; Real-Time Model Inference</div>
+  </footer>`;
+}
+
+// ---------------------------------------------------------------------------
+// Bag Drawer (Ulta/Nike slide-out + live "Complete your bag" recs)
+// ---------------------------------------------------------------------------
+function openBag(show) {
+  $("bagBackdrop").classList.toggle("open", show);
+  $("bagDrawer").classList.toggle("open", show);
+  if (show) renderBag();
+}
+
+function renderBag() {
+  $("bagTitle").textContent = `Bag (${state.bag.length})`;
+  const cart = state.last?.cart || {};
+  const gap = cart.FREE_SHIP_GAP ?? Math.max(0, state.threshold - bagSubtotal());
+  const unlocked = cart.FREE_SHIP_UNLOCKED || gap <= 0;
+  const pct = Math.min(100, Math.round(100 * (state.threshold - gap) / state.threshold));
+  const ship = $("bagShip");
+  ship.className = "bag-ship" + (unlocked ? " ok" : "");
+  ship.innerHTML = unlocked
+    ? `<b>Free standard shipping unlocked.</b><div class="progress"><i style="width:100%"></i></div>`
+    : `You're <b>${money(gap)}</b> away from free standard shipping.<div class="progress"><i style="width:${pct}%"></i></div>`;
+
+  const body = $("bagBody");
+  const itemsHTML = state.bag.length
+    ? state.bag.map((p, i) => `
+      <div class="bag-item">
+        <img src="${prodImg(p)}" alt="${esc(p.NAME)}" onerror="fallbackImg(this)">
+        <div>
+          <div class="bi-name">${esc(p.NAME)}</div>
+          <div class="bi-meta">${esc(state.brands[p.BRAND] || p.BRAND)} · ${esc(catName(p.CATEGORY))}</div>
+          <button class="bi-rm" onclick="removeFromBag(${i})">Remove</button>
+        </div>
+        <div style="font-weight:600;font-size:14px">${money(p.PRICE)}</div>
+      </div>`).join("")
+    : `<p style="color:var(--muted);font-size:14px;padding:12px 0">Your bag is empty.</p>`;
+
+  const recs = recommendedProducts(null, 4);
+  const recsHTML = `
+    <div class="bag-recs">
+      <h4>Complete Your Bag</h4>
+      <div class="bag-rec-row">
+        ${recs.map(p => `<div class="bag-rec">
+          <img src="${prodImg(p)}" alt="${esc(p.NAME)}" onclick="openBag(false); openPDP('${p.PRODUCT_ID}')" onerror="fallbackImg(this)">
+          <div class="br-n">${esc(p.NAME)}</div>
+          <div class="br-p">${money(p.PRICE)}</div>
+          <button onclick="addToBag('${p.PRODUCT_ID}', true)">Add</button>
+        </div>`).join("")}
+      </div>
+    </div>`;
+  body.innerHTML = itemsHTML + recsHTML;
+
+  $("bagFoot").innerHTML = `
+    <div class="bag-sub"><span>Subtotal</span><span>${money(bagSubtotal())}</span></div>
+    <button class="pill-btn black" style="width:100%;padding:13px" ${state.bag.length ? "" : "disabled"} onclick="checkoutBag()">Checkout</button>
+  `;
+}
+
+// ---------------------------------------------------------------------------
+// Collapsible Snowflake Inspector (Batch + Stream + Real-Time)
+// ---------------------------------------------------------------------------
+function toggleInspector() {
+  state.inspectorOpen = !state.inspectorOpen;
+  document.body.classList.toggle("inspector-open", state.inspectorOpen);
+  $("inspBtn").classList.toggle("active", state.inspectorOpen);
+  if (state.inspectorOpen) renderInspector();
+}
+function setInspTab(tab) {
+  state.inspTab = tab;
+  ["features", "model", "log"].forEach(t => $("tab" + t[0].toUpperCase() + t.slice(1)).classList.toggle("active", t === tab));
+  renderInspector();
+}
+function fmtVal(v) {
+  if (v === null || v === undefined || v === "") return "—";
+  if (typeof v === "number") return Math.abs(v) >= 100 ? v.toFixed(0) : String(+v.toFixed(2));
+  return String(v);
+}
+function renderInspector() {
+  $("inspSid").textContent = `CUSTOMER_ID=${state.who} · SESSION_ID=${state.sid || "—"}`;
+  if (!state.inspectorOpen) return;
+  const res = state.last;
+  const el = $("inspBody");
+  if (!res) { el.innerHTML = `<div style="color:#94a3b8">Waiting for first Snowflake response...</div>`; return; }
+
+  const tiers = res.features?.tiers || { batch: {}, stream: {}, realtime: {} };
+  const prev = state.prevTiers || { batch: {}, stream: {}, realtime: {} };
+  const pred = res.prediction || {};
+
+  const statsHTML = `<div class="insp-meta">
+    <div class="insp-stat"><small>Event Visible</small><b>${res.visible_ms ? Math.round(res.visible_ms) + " ms" : "—"}</b></div>
+    <div class="insp-stat"><small>Feature Read</small><b>${res.features?.query_ms ? Math.round(res.features.query_ms) + " ms" : "—"}</b></div>
+    <div class="insp-stat"><small>Model Score</small><b>${pred.model_ms ? Math.round(pred.model_ms) + " ms" : "—"}</b></div>
+  </div>`;
+
+  if (state.inspTab === "features") {
+    const kvRows = (obj, prevObj, keys) => keys.map(k => {
+      const a = fmtVal(obj[k]), b = fmtVal(prevObj?.[k]);
+      const up = state.prevTiers && a !== b;
+      return `<tr><td class="k">${esc(k)}</td><td class="v ${up ? "up" : ""}">${esc(a)}${up ? " ▲" : ""}</td></tr>`;
+    }).join("");
+
+    const batchKeys = ["FIRST_NAME", "LOYALTY_TIER", "HIST_ORDERS", "HIST_AOV", "HIST_PRICE_TIER", "HIST_TOP_CAT", "FAV_BRAND"];
+    const streamKeys = Object.keys(tiers.stream).filter(k =>
+      k !== "LAST_EVENT_EPOCH" && (tiers.stream[k] || (prev.stream?.[k]))
+    );
+    if (!streamKeys.length) streamKeys.push("EVENTS_5M", "EVENTS_30M", "CARTS_30M");
+    const rtKeys = ["SESS_TOP_CAT", "SESS_TOP_SHARE", "INTENT_SHIFT", "HISTORY_MATCH", "PRICE_VS_HIST", "RECENT_PIDS_STR", "CART_PIDS_STR"];
+    const wf = res.weather_features || {};
+    const wxRows = state.weather
+      ? `<tr><td class="k">LOCATION (input)</td><td class="v">${esc(state.weather.city)}</td></tr>
+         <tr><td class="k">TEMP_F / PRECIP_MM</td><td class="v">${state.weather.temp_f}°F / ${state.weather.precip_mm} mm</td></tr>
+         <tr><td class="k">WEATHER_BUCKET</td><td class="v up">${esc(wf.WEATHER_BUCKET || "—")}</td></tr>
+         <tr><td class="k">TARGET_PRICE_TIER</td><td class="v">${esc(fmtVal(wf.TARGET_PRICE_TIER))}</td></tr>
+         <tr><td class="k">OUTDOOR_READY / INDOOR</td><td class="v">${esc(fmtVal(wf.OUTDOOR_READY))} / ${esc(fmtVal(wf.INDOOR_BIAS))}</td></tr>`
+      : `<tr><td class="k">Status</td><td class="v">Locating...</td></tr>`;
+
+    el.innerHTML = statsHTML + `
+      <div class="insp-card batch">
+        <h4><span>1. Batch · Customer 360</span><span style="font-weight:500;color:#94a3b8">CUSTOMER_C360_FV</span></h4>
+        <table class="insp-kv">${kvRows(tiers.batch, prev.batch, batchKeys)}</table>
+      </div>
+      <div class="insp-card stream">
+        <h4><span>2. Stream · Live Session</span><span style="font-weight:500;color:#94a3b8">SESSION_STREAM_FV</span></h4>
+        <table class="insp-kv">${kvRows(tiers.stream, prev.stream, streamKeys)}</table>
+      </div>
+      <div class="insp-card realtime">
+        <h4><span>3. Real-Time · Session Shift</span><span style="font-weight:500;color:#94a3b8">SESSION_SHIFT_RTFV</span></h4>
+        <table class="insp-kv">${kvRows(tiers.realtime, prev.realtime, rtKeys)}</table>
+      </div>
+      <div class="insp-card realtime">
+        <h4><span>3b. Real-Time · Local Weather</span><span style="font-weight:500;color:#94a3b8">WEATHER_CONTEXT_RTFV${wf.query_ms ? " · " + Math.round(wf.query_ms) + " ms" : ""}</span></h4>
+        <table class="insp-kv">${wxRows}</table>
+      </div>`;
+    return;
+  }
+
+  if (state.inspTab === "model") {
+    const cats = Object.entries(pred.category_scores || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const picks = (pred.top_products || []).slice(0, 6);
+    el.innerHTML = statsHTML + `
+      <div class="insp-card model">
+        <h4><span>Model Payload (2 IDs Only)</span><span style="font-weight:500;color:#94a3b8">SHOPPER_REC_SVC</span></h4>
+        <div style="color:#94a3b8;margin-bottom:6px">The storefront sends only entity keys. SPCS fetches all 64 features from <b>SHOPPER_REC_FG</b> automatically.</div>
+        <pre class="code">${esc(JSON.stringify(pred.request, null, 2))}</pre>
+      </div>
+      <div class="insp-card model">
+        <h4><span>Category Affinity Scores</span></h4>
+        ${cats.map(([c, v]) => `<div class="insp-bar-row"><span>${esc(catName(c))}</span><div class="insp-track"><div class="insp-fill" style="width:${(v*100).toFixed(1)}%"></div></div><span style="text-align:right;font-family:monospace">${(v*100).toFixed(0)}%</span></div>`).join("")}
+      </div>
+      <div class="insp-card model">
+        <h4><span>Top 6 Ranked SKUs</span></h4>
+        <table class="insp-kv">${picks.map(t => {
+          const p = state.byId[t.product_id];
+          return `<tr><td class="k">${esc(p ? p.NAME : t.product_id)}</td><td class="v">${t.score.toFixed(3)} · ${p ? money(p.PRICE) : ""}</td></tr>`;
+        }).join("")}</table>
+      </div>`;
+    return;
+  }
+
+  el.innerHTML = statsHTML + (state.logs.length
+    ? state.logs.map(l => `<div class="insp-log-item">
+        <div class="lh"><span>${esc(l.label)}</span><span style="color:#a3e635;font-family:monospace">${l.total_ms ? Math.round(l.total_ms) + " ms" : ""}</span></div>
+        <div class="ls">
+          Top interest: <b style="color:#e2e8f0">${esc(catName(l.topCat))}</b> (${((l.topScore || 0) * 100).toFixed(0)}%)
+          ${l.visible_ms ? ` · visible ${Math.round(l.visible_ms)} ms` : ""}
+          ${l.shift !== undefined && l.shift !== null ? ` · shift ${Number(l.shift).toFixed(2)}` : ""}
+        </div>
+      </div>`).join("")
+    : `<div style="color:#94a3b8">No events yet.</div>`);
+}
+
+// ---------------------------------------------------------------------------
+// Optional Presenter Demo Script Bar
+// ---------------------------------------------------------------------------
+function toggleTour() {
+  state.tourOpen = !state.tourOpen;
+  $("tourBtn").classList.toggle("active", state.tourOpen);
+  if (state.tourOpen && !state.inspectorOpen) toggleInspector();
+  renderTourDock();
+}
+function renderTourDock() {
+  const el = $("tourDock");
+  if (!state.tourOpen) { el.classList.remove("open"); return; }
+  const s = SCRIPT[state.tourStep];
+  el.classList.add("open");
+  if (!s) {
+    el.innerHTML = `<div><div class="td-k">Walkthrough Complete</div><div class="td-t">Click <b>NORTHWIND</b> to return Home and see the updated hero, or switch Account to <b>Guest</b> to compare without Alex's Snowflake history.</div></div>
+      <div class="td-actions"><button class="primary" onclick="goHome()">Go Home</button><button onclick="toggleTour()">Done</button></div>`;
+    return;
+  }
+  el.innerHTML = `<div><div class="td-k">${esc(s.title)}</div><div class="td-t">${esc(s.text)}</div></div>
+    <div class="td-actions">
+      <button class="primary" onclick="runTourStep()">${esc(s.cta)}</button>
+      <button onclick="toggleTour()">&times;</button>
+    </div>`;
+}
+async function runTourStep() {
+  const s = SCRIPT[state.tourStep];
+  state.tourStep++;
+  renderTourDock();
+  if (s && s.go) await s.go();
+}
+
+function renderAll() {
+  renderNav();
+  renderUtilShip();
+  renderMain();
+  renderInspector();
+  renderTourDock();
+}
+
+// ---------------------------------------------------------------------------
+// Bootstrap
+// ---------------------------------------------------------------------------
+(async () => {
+  const d = await (await fetch("/api/catalog")).json();
+  Object.assign(state, {
+    products: d.products, cats: d.categories, brands: d.brands,
+    personas: d.personas, cities: d.cities || [], anon: d.anon, threshold: d.free_ship_threshold,
+  });
+  d.products.forEach(p => state.byId[p.PRODUCT_ID] = p);
+  d.categories.forEach(c => state.catMap[c.code] = c);
+  $("locSelect").innerHTML = state.cities.map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("");
+  $("locSelect").value = "auto";
+  $("who").innerHTML =
+    d.personas.map(p => `<option value="${p.CUSTOMER_ID}">${esc(p.FIRST_NAME)} (${esc(p.BLURB.split(";")[0])})</option>`).join("") +
+    `<option value="${d.anon}">Guest (Anonymous)</option>`;
+  $("who").value = "C-ALEX";
+  await resetSession();
+  detectBrowserLocation();
+})();
+</script>
+</body>
+</html>
